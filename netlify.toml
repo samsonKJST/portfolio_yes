@@ -1,0 +1,9 @@
+[build]
+  command = "rm -rf node_modules && npm ci && npm run build"
+  publish = "dist"
+
+# Vue Router utilise l'historique HTML5 : toutes les routes renvoient vers index.html
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
