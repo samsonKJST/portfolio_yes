@@ -268,11 +268,11 @@ async function confirmDelete() {
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div class="space-y-1 sm:col-span-2">
                 <label class="block font-label-md text-label-md text-primary font-semibold">Diplôme *</label>
-                <input v-model="form.degree_title" required type="text" class="w-full px-3 py-2 rounded-lg bg-surface-container-low border border-outline-variant/40 text-body-sm" />
+                <input v-model="form.degree_title" required type="text" placeholder="Ex. : Licence en Contrôle Qualité" class="w-full px-3 py-2 rounded-lg bg-surface-container-low border border-outline-variant/40 text-body-sm" />
               </div>
               <div class="space-y-1">
                 <label class="block font-label-md text-label-md text-primary font-semibold">Option / Sous-titre</label>
-                <input v-model="form.subtitle" type="text" class="w-full px-3 py-2 rounded-lg bg-surface-container-low border border-outline-variant/40 text-body-sm" />
+                <input v-model="form.subtitle" type="text" placeholder="Ex. : Spécialité Microbiologie" class="w-full px-3 py-2 rounded-lg bg-surface-container-low border border-outline-variant/40 text-body-sm" />
               </div>
               <div class="space-y-1">
                 <label class="block font-label-md text-label-md text-primary font-semibold">Niveau (Badge)</label>
@@ -280,11 +280,11 @@ async function confirmDelete() {
               </div>
               <div class="space-y-1">
                 <label class="block font-label-md text-label-md text-primary font-semibold">Établissement *</label>
-                <input v-model="form.institution" required type="text" class="w-full px-3 py-2 rounded-lg bg-surface-container-low border border-outline-variant/40 text-body-sm" />
+                <input v-model="form.institution" required type="text" placeholder="Ex. : Université Félix Houphouët-Boigny" class="w-full px-3 py-2 rounded-lg bg-surface-container-low border border-outline-variant/40 text-body-sm" />
               </div>
               <div class="space-y-1">
                 <label class="block font-label-md text-label-md text-primary font-semibold">Localisation</label>
-                <input v-model="form.location" type="text" class="w-full px-3 py-2 rounded-lg bg-surface-container-low border border-outline-variant/40 text-body-sm" />
+                <input v-model="form.location" type="text" placeholder="Ex. : Abidjan, Côte d'Ivoire" class="w-full px-3 py-2 rounded-lg bg-surface-container-low border border-outline-variant/40 text-body-sm" />
               </div>
               <div class="space-y-1">
                 <label class="block font-label-md text-label-md text-primary font-semibold">Période *</label>
@@ -292,17 +292,18 @@ async function confirmDelete() {
               </div>
               <div class="grid grid-cols-2 gap-3">
                 <div class="space-y-1">
-                  <label class="block font-label-md text-label-md text-primary font-semibold">Année début</label>
-                  <input v-model.number="form.start_year" type="number" min="1990" max="2100" class="w-full px-3 py-2 rounded-lg bg-surface-container-low border border-outline-variant/40 text-body-sm" />
+                <label class="block font-label-md text-label-md text-primary font-semibold">Année début</label>
+                <input v-model.number="form.start_year" type="number" min="1990" max="2100" placeholder="Ex. : 2021" class="w-full px-3 py-2 rounded-lg bg-surface-container-low border border-outline-variant/40 text-body-sm" />
                 </div>
                 <div class="space-y-1">
                   <label class="block font-label-md text-label-md text-primary font-semibold">Année fin</label>
-                  <input v-model.number="form.end_year" type="number" min="1990" max="2100" class="w-full px-3 py-2 rounded-lg bg-surface-container-low border border-outline-variant/40 text-body-sm" />
+                  <input v-model.number="form.end_year" type="number" min="1990" max="2100" placeholder="Ex. : 2024" class="w-full px-3 py-2 rounded-lg bg-surface-container-low border border-outline-variant/40 text-body-sm" />
                 </div>
               </div>
               <div class="space-y-1">
                 <label class="block font-label-md text-label-md text-primary font-semibold">Icône Material</label>
-                <input v-model="form.icon" type="text" class="w-full px-3 py-2 rounded-lg bg-surface-container-low border border-outline-variant/40 text-body-sm" />
+                <input v-model="form.icon" type="text" placeholder="Ex. : school" class="w-full px-3 py-2 rounded-lg bg-surface-container-low border border-outline-variant/40 text-body-sm" />
+                <p class="text-[11px] text-on-surface-variant">Nom de l'icône Material Symbols (ex. : school, science).</p>
               </div>
               <div class="space-y-1">
                 <label class="block font-label-md text-label-md text-primary font-semibold">Ordre d'affichage</label>
@@ -312,7 +313,7 @@ async function confirmDelete() {
 
             <div class="space-y-1">
               <label class="block font-label-md text-label-md text-primary font-semibold">Description</label>
-              <textarea v-model="form.details" rows="3" class="w-full px-3 py-2 rounded-lg bg-surface-container-low border border-outline-variant/40 text-body-sm"></textarea>
+              <textarea v-model="form.details" rows="3" placeholder="Décrivez la formation, les matières clés et les acquis..." class="w-full px-3 py-2 rounded-lg bg-surface-container-low border border-outline-variant/40 text-body-sm"></textarea>
             </div>
 
             <div class="flex flex-wrap gap-5">

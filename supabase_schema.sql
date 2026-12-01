@@ -29,7 +29,7 @@ CREATE TABLE IF NOT EXISTS public.profiles (
   user_id                uuid UNIQUE REFERENCES auth.users(id) ON DELETE SET NULL,
 
   -- Identité & titres
-  profile_code           text NOT NULL DEFAULT '',
+  profile_code           text NOT NULL DEFAULT '' UNIQUE,
   full_name              text NOT NULL CHECK (char_length(trim(full_name)) > 0),
   short_name             text NOT NULL CHECK (char_length(trim(short_name)) > 0),
   initials               text NOT NULL CHECK (char_length(trim(initials)) BETWEEN 1 AND 5),
@@ -150,7 +150,8 @@ CREATE TABLE IF NOT EXISTS public.educations (
   created_at             timestamptz NOT NULL DEFAULT timezone('utc', now()),
   updated_at             timestamptz NOT NULL DEFAULT timezone('utc', now()),
 
-  CONSTRAINT educations_years_valid CHECK (end_year IS NULL OR start_year IS NULL OR end_year >= start_year)
+  CONSTRAINT educations_years_valid CHECK (end_year IS NULL OR start_year IS NULL OR end_year >= start_year),
+  CONSTRAINT educations_profile_degree_unique UNIQUE (profile_id, degree_title)
 );
 
 -- ============================================================================
@@ -211,7 +212,8 @@ CREATE TABLE IF NOT EXISTS public.skills (
   updated_at             timestamptz NOT NULL DEFAULT timezone('utc', now()),
 
   CONSTRAINT skills_code_not_blank CHECK (code IS NULL OR char_length(trim(code)) > 0),
-  CONSTRAINT skills_metadata_is_object CHECK (jsonb_typeof(metadata) = 'object')
+  CONSTRAINT skills_metadata_is_object CHECK (jsonb_typeof(metadata) = 'object'),
+  CONSTRAINT skills_profile_type_title_unique UNIQUE (profile_id, skill_type, title)
 );
 
 -- ============================================================================

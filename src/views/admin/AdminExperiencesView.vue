@@ -352,7 +352,7 @@ async function confirmDelete() {
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div class="space-y-1">
                 <label class="block font-label-md text-label-md text-primary font-semibold">Entreprise *</label>
-                <input v-model="form.company" required type="text" class="w-full px-3 py-2 rounded-lg bg-surface-container-low border border-outline-variant/40 text-body-sm" />
+                <input v-model="form.company" required type="text" placeholder="Ex. : Solibra CI" class="w-full px-3 py-2 rounded-lg bg-surface-container-low border border-outline-variant/40 text-body-sm" />
               </div>
               <div class="space-y-1">
                 <label class="block font-label-md text-label-md text-primary font-semibold">Nom court / Filiale</label>
@@ -360,7 +360,7 @@ async function confirmDelete() {
               </div>
               <div class="space-y-1">
                 <label class="block font-label-md text-label-md text-primary font-semibold">Poste occupé *</label>
-                <input v-model="form.role" required type="text" class="w-full px-3 py-2 rounded-lg bg-surface-container-low border border-outline-variant/40 text-body-sm" />
+                <input v-model="form.role" required type="text" placeholder="Ex. : Technicien Contrôle Qualité" class="w-full px-3 py-2 rounded-lg bg-surface-container-low border border-outline-variant/40 text-body-sm" />
               </div>
               <div class="space-y-1">
                 <label class="block font-label-md text-label-md text-primary font-semibold">Type de contrat</label>
@@ -368,7 +368,8 @@ async function confirmDelete() {
               </div>
               <div class="space-y-1">
                 <label class="block font-label-md text-label-md text-primary font-semibold">Localisation</label>
-                <input v-model="form.location" type="text" class="w-full px-3 py-2 rounded-lg bg-surface-container-low border border-outline-variant/40 text-body-sm" />
+                <input v-model="form.location" type="text" placeholder="Ex. : Bouaflé, Côte d'Ivoire" class="w-full px-3 py-2 rounded-lg bg-surface-container-low border border-outline-variant/40 text-body-sm" />
+                <p class="text-[11px] text-on-surface-variant">Ville et pays du lieu d'exercice.</p>
               </div>
               <div class="space-y-1">
                 <label class="block font-label-md text-label-md text-primary font-semibold">Période affichée *</label>
@@ -377,10 +378,12 @@ async function confirmDelete() {
               <div class="space-y-1">
                 <label class="block font-label-md text-label-md text-primary font-semibold">Date de début</label>
                 <input v-model="form.start_date" type="date" class="w-full px-3 py-2 rounded-lg bg-surface-container-low border border-outline-variant/40 text-body-sm" />
+                <p class="text-[11px] text-on-surface-variant">Sélectionnez la date de début (format AAAA-MM-JJ).</p>
               </div>
               <div class="space-y-1">
                 <label class="block font-label-md text-label-md text-primary font-semibold">Date de fin</label>
                 <input v-model="form.end_date" :disabled="form.is_current" type="date" class="w-full px-3 py-2 rounded-lg bg-surface-container-low border border-outline-variant/40 text-body-sm disabled:opacity-50" />
+                <p class="text-[11px] text-on-surface-variant">Sélectionnez la date de fin, ou cochez « Poste actuel » pour la laisser vide.</p>
               </div>
               <div class="space-y-1">
                 <label class="block font-label-md text-label-md text-primary font-semibold">Durée</label>
@@ -419,7 +422,7 @@ async function confirmDelete() {
 
             <div class="space-y-1">
               <label class="block font-label-md text-label-md text-primary font-semibold">Description / Résumé</label>
-              <textarea v-model="form.summary" rows="3" class="w-full px-3 py-2 rounded-lg bg-surface-container-low border border-outline-variant/40 text-body-sm"></textarea>
+              <textarea v-model="form.summary" rows="3" placeholder="Présentez brièvement ce poste, vos responsabilités et les résultats obtenus..." class="w-full px-3 py-2 rounded-lg bg-surface-container-low border border-outline-variant/40 text-body-sm"></textarea>
             </div>
 
             <!-- Missions -->
@@ -435,8 +438,8 @@ async function confirmDelete() {
                 </button>
               </div>
               <div v-for="(m, idx) in form.missions" :key="idx" class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-start">
-                <input v-model="m.title" type="text" placeholder="Titre (optionnel)" class="sm:col-span-4 px-2.5 py-1.5 rounded bg-surface-container-lowest border border-outline-variant/40 text-body-sm" />
-                <input v-model="m.description" type="text" placeholder="Détail de la mission" class="sm:col-span-7 px-2.5 py-1.5 rounded bg-surface-container-lowest border border-outline-variant/40 text-body-sm" />
+                <input v-model="m.title" type="text" placeholder="Titre (optionnel) — Ex. : Analyses HACCP" class="sm:col-span-4 px-2.5 py-1.5 rounded bg-surface-container-lowest border border-outline-variant/40 text-body-sm" />
+                <input v-model="m.description" type="text" placeholder="Détail de la mission — Ex. : Suivi des points critiques" class="sm:col-span-7 px-2.5 py-1.5 rounded bg-surface-container-lowest border border-outline-variant/40 text-body-sm" />
                 <button type="button" class="sm:col-span-1 text-error p-1" @click="form.missions.splice(idx, 1)">
                   <span class="material-symbols-outlined text-[18px]">delete</span>
                 </button>
@@ -456,8 +459,8 @@ async function confirmDelete() {
                 </button>
               </div>
               <div v-for="(k, idx) in form.kpis" :key="idx" class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
-                <input v-model="k.label" type="text" placeholder="Indicateur" class="sm:col-span-5 px-2.5 py-1.5 rounded bg-surface-container-lowest border border-outline-variant/40 text-body-sm" />
-                <input v-model="k.value" type="text" placeholder="Valeur" class="sm:col-span-4 px-2.5 py-1.5 rounded bg-surface-container-lowest border border-outline-variant/40 text-body-sm" />
+                <input v-model="k.label" type="text" placeholder="Indicateur — Ex. : Taux de conformité" class="sm:col-span-5 px-2.5 py-1.5 rounded bg-surface-container-lowest border border-outline-variant/40 text-body-sm" />
+                <input v-model="k.value" type="text" placeholder="Valeur — Ex. : 98%" class="sm:col-span-4 px-2.5 py-1.5 rounded bg-surface-container-lowest border border-outline-variant/40 text-body-sm" />
                 <label class="sm:col-span-2 inline-flex items-center gap-1 text-[12px]">
                   <input v-model="k.highlight" type="checkbox" /> Accent
                 </label>
@@ -486,8 +489,8 @@ async function confirmDelete() {
                 </div>
                 <MediaUploader v-model="media.url" label="Image" folder="experiences/gallery" />
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  <input v-model="media.title" type="text" placeholder="Titre superposé" class="px-2.5 py-1.5 rounded bg-surface-container-low border border-outline-variant/40 text-body-sm" />
-                  <input v-model="media.subtitle" type="text" placeholder="Légende" class="px-2.5 py-1.5 rounded bg-surface-container-low border border-outline-variant/40 text-body-sm" />
+                  <input v-model="media.title" type="text" placeholder="Titre superposé — Ex. : Laboratoire" class="px-2.5 py-1.5 rounded bg-surface-container-low border border-outline-variant/40 text-body-sm" />
+                  <input v-model="media.subtitle" type="text" placeholder="Légende — Ex. : Zone de prélèvement" class="px-2.5 py-1.5 rounded bg-surface-container-low border border-outline-variant/40 text-body-sm" />
                 </div>
               </div>
             </div>
@@ -497,7 +500,8 @@ async function confirmDelete() {
               <label class="block font-label-md text-label-md text-primary font-semibold">
                 Tags de compétences (séparés par des virgules)
               </label>
-              <input v-model="form.appliedSkillsText" type="text" class="w-full px-3 py-2 rounded-lg bg-surface-container-low border border-outline-variant/40 text-body-sm" />
+              <input v-model="form.appliedSkillsText" type="text" placeholder="Ex. : HACCP, Microbiologie, Spectroscopie" class="w-full px-3 py-2 rounded-lg bg-surface-container-low border border-outline-variant/40 text-body-sm" />
+              <p class="text-[11px] text-on-surface-variant">Séparez chaque compétence par une virgule.</p>
             </div>
 
             <div v-if="selectableSkills.length" class="space-y-2">

@@ -38,7 +38,7 @@ const form = reactive({
   title: '',
   slug: '',
   code: '',
-  category: 'rd_agro',
+  category: '',
   pillar_label: '',
   subtitle: '',
   summary: '',
@@ -71,7 +71,7 @@ function openCreate() {
   form.title = ''
   form.slug = ''
   form.code = ''
-  form.category = 'rd_agro'
+  form.category = ''
   form.pillar_label = ''
   form.subtitle = ''
   form.summary = ''
@@ -122,6 +122,11 @@ function openEdit(item) {
 async function saveProject() {
   if (!form.title.trim()) {
     notifyError('Le nom du projet est obligatoire.')
+    return
+  }
+
+  if (!form.category) {
+    notifyError('Veuillez sélectionner une catégorie.')
     return
   }
 
@@ -347,17 +352,18 @@ async function confirmDelete() {
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div class="space-y-1">
                 <label class="block font-label-md text-label-md text-primary font-semibold">Nom du projet *</label>
-                <input v-model="form.title" required type="text" class="w-full px-3 py-2 rounded-lg bg-surface-container-low border border-outline-variant/40 text-body-sm" />
+                <input v-model="form.title" required type="text" placeholder="Ex. : Application de gestion de stock" class="w-full px-3 py-2 rounded-lg bg-surface-container-low border border-outline-variant/40 text-body-sm" />
               </div>
               <div class="space-y-1">
                 <label class="block font-label-md text-label-md text-primary font-semibold">Catégorie *</label>
-                <select v-model="form.category" class="w-full px-3 py-2 rounded-lg bg-surface-container-low border border-outline-variant/40 text-body-sm">
+                <select v-model="form.category" required class="w-full px-3 py-2 rounded-lg bg-surface-container-low border border-outline-variant/40 text-body-sm">
+                  <option value="" disabled>Sélectionnez une catégorie</option>
                   <option v-for="c in categoryOptions" :key="c.value" :value="c.value">{{ c.label }}</option>
                 </select>
               </div>
               <div class="space-y-1">
                 <label class="block font-label-md text-label-md text-primary font-semibold">Sous-titre</label>
-                <input v-model="form.subtitle" type="text" class="w-full px-3 py-2 rounded-lg bg-surface-container-low border border-outline-variant/40 text-body-sm" />
+                <input v-model="form.subtitle" type="text" placeholder="Ex. : Une solution digitale de traçabilité" class="w-full px-3 py-2 rounded-lg bg-surface-container-low border border-outline-variant/40 text-body-sm" />
               </div>
               <div class="space-y-1">
                 <label class="block font-label-md text-label-md text-primary font-semibold">Libellé pilier</label>
@@ -365,11 +371,13 @@ async function confirmDelete() {
               </div>
               <div class="space-y-1">
                 <label class="block font-label-md text-label-md text-primary font-semibold">Lien du projet</label>
-                <input v-model="form.live_url" type="url" class="w-full px-3 py-2 rounded-lg bg-surface-container-low border border-outline-variant/40 text-body-sm" />
+                <input v-model="form.live_url" type="url" placeholder="https://exemple.com" class="w-full px-3 py-2 rounded-lg bg-surface-container-low border border-outline-variant/40 text-body-sm" />
+                <p class="text-[11px] text-on-surface-variant">URL complète du projet en ligne (commençant par https://).</p>
               </div>
               <div class="space-y-1">
                 <label class="block font-label-md text-label-md text-primary font-semibold">Lien GitHub</label>
-                <input v-model="form.repo_url" type="url" class="w-full px-3 py-2 rounded-lg bg-surface-container-low border border-outline-variant/40 text-body-sm" />
+                <input v-model="form.repo_url" type="url" placeholder="https://github.com/votre-compte/projet" class="w-full px-3 py-2 rounded-lg bg-surface-container-low border border-outline-variant/40 text-body-sm" />
+                <p class="text-[11px] text-on-surface-variant">URL du dépôt de code source (commençant par https://).</p>
               </div>
               <div class="space-y-1">
                 <label class="block font-label-md text-label-md text-primary font-semibold">Statut</label>
@@ -399,18 +407,19 @@ async function confirmDelete() {
 
             <div class="space-y-1">
               <label class="block font-label-md text-label-md text-primary font-semibold">Résumé</label>
-              <textarea v-model="form.summary" rows="2" class="w-full px-3 py-2 rounded-lg bg-surface-container-low border border-outline-variant/40 text-body-sm"></textarea>
+              <textarea v-model="form.summary" rows="2" placeholder="Présentez brièvement ce projet en quelques lignes..." class="w-full px-3 py-2 rounded-lg bg-surface-container-low border border-outline-variant/40 text-body-sm"></textarea>
             </div>
             <div class="space-y-1">
               <label class="block font-label-md text-label-md text-primary font-semibold">Description complète</label>
-              <textarea v-model="form.description" rows="3" class="w-full px-3 py-2 rounded-lg bg-surface-container-low border border-outline-variant/40 text-body-sm"></textarea>
+              <textarea v-model="form.description" rows="3" placeholder="Décrivez le projet en détail : problématique, solution apportée et résultats..." class="w-full px-3 py-2 rounded-lg bg-surface-container-low border border-outline-variant/40 text-body-sm"></textarea>
             </div>
 
             <div class="space-y-1">
               <label class="block font-label-md text-label-md text-primary font-semibold">
                 Technologies / Mots-clés (séparés par des virgules)
               </label>
-              <input v-model="form.tagsText" type="text" class="w-full px-3 py-2 rounded-lg bg-surface-container-low border border-outline-variant/40 text-body-sm" />
+              <input v-model="form.tagsText" type="text" placeholder="Ex. : Vue.js, Supabase, Tailwind CSS" class="w-full px-3 py-2 rounded-lg bg-surface-container-low border border-outline-variant/40 text-body-sm" />
+              <p class="text-[11px] text-on-surface-variant">Séparez chaque technologie ou mot-clé par une virgule.</p>
             </div>
 
             <div class="space-y-2 p-4 rounded-xl bg-surface-container-low">
@@ -425,8 +434,8 @@ async function confirmDelete() {
                 </button>
               </div>
               <div v-for="(m, idx) in form.metricsRows" :key="idx" class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
-                <input v-model="m.key" type="text" placeholder="Clé" class="sm:col-span-5 px-2.5 py-1.5 rounded bg-surface-container-lowest border border-outline-variant/40 text-body-sm" />
-                <input v-model="m.value" type="text" placeholder="Valeur" class="sm:col-span-6 px-2.5 py-1.5 rounded bg-surface-container-lowest border border-outline-variant/40 text-body-sm" />
+                <input v-model="m.key" type="text" placeholder="Clé — Ex. : Utilisateurs actifs" class="sm:col-span-5 px-2.5 py-1.5 rounded bg-surface-container-lowest border border-outline-variant/40 text-body-sm" />
+                <input v-model="m.value" type="text" placeholder="Valeur — Ex. : 1 200" class="sm:col-span-6 px-2.5 py-1.5 rounded bg-surface-container-lowest border border-outline-variant/40 text-body-sm" />
                 <button type="button" class="sm:col-span-1 text-error" @click="form.metricsRows.splice(idx, 1)">
                   <span class="material-symbols-outlined text-[18px]">delete</span>
                 </button>

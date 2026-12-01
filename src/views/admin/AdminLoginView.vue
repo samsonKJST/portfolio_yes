@@ -5,12 +5,17 @@ import { useAdminAuth } from '../../composables/useAdminAuth'
 
 const route = useRoute()
 const router = useRouter()
-const { signIn, authLoading } = useAdminAuth()
+const { signIn, requestPasswordReset, authLoading } = useAdminAuth()
 
 const email = ref('')
 const password = ref('')
 const showPassword = ref(false)
 const errorMessage = ref('')
+
+const showResetForm = ref(false)
+const resetEmail = ref('')
+const resetInfoMessage = ref('')
+const resetErrorMessage = ref('')
 
 async function handleLogin() {
   errorMessage.value = ''
@@ -24,6 +29,30 @@ async function handleLogin() {
     ? route.query.redirect
     : '/admin'
   router.replace(target)
+}
+
+function openResetForm() {
+  showResetForm.value = true
+  resetEmail.value = email.value
+  resetInfoMessage.value = ''
+  resetErrorMessage.value = ''
+}
+
+function closeResetForm() {
+  showResetForm.value = false
+  resetErrorMessage.value = ''
+}
+
+async function handleResetRequest() {
+  resetErrorMessage.value = ''
+  resetInfoMessage.value = ''
+  const result = await requestPasswordReset(resetEmail.value)
+  if (!result.ok) {
+    resetErrorMessage.value = result.error || 'Une erreur est survenue.'
+    return
+  }
+  resetInfoMessage.value =
+    "Si un compte administrateur existe pour cette adresse, un e-mail de récupération vient d'être envoyé. Pensez à vérifier vos spams."
 }
 </script>
 
@@ -95,6 +124,86 @@ async function handleLogin() {
                 </span>
               </button>
             </div>
+            <div class="pt-1 text-right">
+              <button
+                type="button"
+                class="font-label-sm text-label-sm text-secondary font-semibold hover:underline"
+                @click="openResetForm"
+              >
+                Mot de passe oublié ?
+              </button>
+            </div>
+          </div>
+
+          <div
+            v-if="showResetForm"
+            class="p-4 rounded-xl bg-surface-container-low border border-outline-variant/40 space-y-4"
+          >
+            <div class="flex items-center justify-between gap-2">
+              <h2 class="font-label-lg text-label-lg text-primary font-semibold flex items-center gap-2">
+                <span class="material-symbols-outlined text-[20px] text-secondary">lock_reset</span>
+                Récupération du mot de passe
+              </h2>
+              <button
+                type="button"
+                class="p-1 text-on-surface-variant hover:text-primary"
+                title="Fermer"
+                @click="closeResetForm"
+              >
+                <span class="material-symbols-outlined text-[20px]">close</span>
+              </button>
+            </div>
+
+            <p class="font-body-sm text-body-sm text-on-surface-variant">
+              Saisissez l'adresse e-mail du compte administrateur pour recevoir un lien sécurisé de réinitialisation.
+            </p>
+
+            <div
+              v-if="resetInfoMessage"
+              role="status"
+              class="p-3.5 rounded-xl bg-secondary-fixed text-on-secondary-fixed font-body-sm text-body-sm flex items-start gap-2.5 border border-secondary/20"
+            >
+              <span class="material-symbols-outlined text-[20px] shrink-0">mark_email_read</span>
+              <span>{{ resetInfoMessage }}</span>
+            </div>
+
+            <div
+              v-if="resetErrorMessage"
+              role="alert"
+              class="p-3.5 rounded-xl bg-error-container text-on-error-container font-body-sm text-body-sm flex items-start gap-2.5 border border-error/20"
+            >
+              <span class="material-symbols-outlined text-[20px] shrink-0">gpp_bad</span>
+              <span>{{ resetErrorMessage }}</span>
+            </div>
+
+            <form class="space-y-3" @submit.prevent="handleResetRequest">
+              <div class="space-y-1.5">
+                <label class="block font-label-md text-label-md text-primary font-semibold" for="admin-reset-email">
+                  Adresse e-mail administrateur
+                </label>
+                <input
+                  id="admin-reset-email"
+                  v-model="resetEmail"
+                  type="email"
+                  required
+                  autocomplete="email"
+                  :disabled="authLoading"
+                  placeholder="admin@exemple.com"
+                  class="w-full px-4 py-2.5 rounded-xl bg-surface-container-low text-primary font-body-sm text-body-sm border border-outline-variant/40 focus:outline-none focus:ring-2 focus:ring-secondary disabled:opacity-60"
+                />
+              </div>
+
+              <button
+                type="submit"
+                :disabled="authLoading"
+                class="w-full py-3 bg-primary hover:bg-primary-container text-on-primary rounded-xl font-label-lg text-label-lg transition-all shadow-md flex items-center justify-center gap-2 disabled:opacity-60"
+              >
+                <span class="material-symbols-outlined text-[18px]">
+                  {{ authLoading ? 'progress_activity' : 'send' }}
+                </span>
+                <span>{{ authLoading ? 'Envoi en cours...' : 'Envoyer le lien de récupération' }}</span>
+              </button>
+            </form>
           </div>
 
           <button
