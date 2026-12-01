@@ -106,6 +106,13 @@ const phoneHref = computed(() => {
           © {{ new Date().getFullYear() }} {{ profile?.full_name || 'Portfolio' }}. Tous droits réservés.
         </span>
         <div class="flex items-center gap-space-lg font-label-sm text-label-sm">
+          <RouterLink
+            class="hover:text-secondary transition-colors whitespace-nowrap"
+            to="/admin/login"
+            title="Accéder à l'espace d'administration"
+          >
+            Administration
+          </RouterLink>
           <span class="font-code-metric text-code-metric text-outline">CALIBRATED PRECISION UI</span>
           <span>Côte d'Ivoire</span>
         </div>

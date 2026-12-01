@@ -93,6 +93,54 @@ export function useAdminAuth() {
     }
   }
 
+  async function requestPasswordReset(email) {
+    if (!isSupabaseConfigured || !supabase) {
+      return { ok: false, error: 'Client Supabase non configuré (.env).' }
+    }
+
+    const cleanEmail = String(email || '').trim()
+    if (!cleanEmail) {
+      return { ok: false, error: 'Veuillez renseigner votre adresse e-mail.' }
+    }
+
+    authLoading.value = true
+    try {
+      const redirectTo = `${window.location.origin}/admin/reset-password`
+      const { error } = await supabase.auth.resetPasswordForEmail(cleanEmail, { redirectTo })
+      if (error) {
+        return { ok: false, error: error.message }
+      }
+      return { ok: true, error: null }
+    } catch (err) {
+      return { ok: false, error: err?.message || "Erreur lors de la demande de récupération." }
+    } finally {
+      authLoading.value = false
+    }
+  }
+
+  async function updatePassword(newPassword) {
+    if (!isSupabaseConfigured || !supabase) {
+      return { ok: false, error: 'Client Supabase non configuré (.env).' }
+    }
+
+    if (!newPassword || newPassword.length < 8) {
+      return { ok: false, error: 'Le mot de passe doit contenir au moins 8 caractères.' }
+    }
+
+    authLoading.value = true
+    try {
+      const { error } = await supabase.auth.updateUser({ password: newPassword })
+      if (error) {
+        return { ok: false, error: error.message }
+      }
+      return { ok: true, error: null }
+    } catch (err) {
+      return { ok: false, error: err?.message || 'Erreur lors de la mise à jour du mot de passe.' }
+    } finally {
+      authLoading.value = false
+    }
+  }
+
   async function signOut() {
     if (!supabase) return
     authLoading.value = true
@@ -113,6 +161,8 @@ export function useAdminAuth() {
     authReady,
     signIn,
     signOut,
+    requestPasswordReset,
+    updatePassword,
     ensureAuthReady
   }
 }

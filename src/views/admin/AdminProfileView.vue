@@ -229,16 +229,16 @@ async function saveProfile() {
       <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
         <div class="space-y-1">
           <label class="block font-label-md text-label-md text-primary font-semibold">Nom complet *</label>
-          <input v-model="form.full_name" required type="text" class="w-full px-3.5 py-2 rounded-lg bg-surface-container-low border border-outline-variant/40 text-primary text-body-sm" />
+          <input v-model="form.full_name" required type="text" placeholder="Ex. : Diomande Massa Jean Yves" class="w-full px-3.5 py-2 rounded-lg bg-surface-container-low border border-outline-variant/40 text-primary text-body-sm" />
         </div>
         <div class="space-y-1">
           <label class="block font-label-md text-label-md text-primary font-semibold">Nom court *</label>
-          <input v-model="form.short_name" required type="text" class="w-full px-3.5 py-2 rounded-lg bg-surface-container-low border border-outline-variant/40 text-primary text-body-sm" />
+          <input v-model="form.short_name" required type="text" placeholder="Ex. : Jean Yves" class="w-full px-3.5 py-2 rounded-lg bg-surface-container-low border border-outline-variant/40 text-primary text-body-sm" />
         </div>
         <div class="grid grid-cols-2 gap-3">
           <div class="space-y-1">
             <label class="block font-label-md text-label-md text-primary font-semibold">Initiales *</label>
-            <input v-model="form.initials" required maxlength="5" type="text" class="w-full px-3.5 py-2 rounded-lg bg-surface-container-low border border-outline-variant/40 text-primary text-body-sm" />
+            <input v-model="form.initials" required maxlength="5" type="text" placeholder="Ex. : DMJY" class="w-full px-3.5 py-2 rounded-lg bg-surface-container-low border border-outline-variant/40 text-primary text-body-sm" />
           </div>
           <div class="space-y-1">
             <label class="block font-label-md text-label-md text-primary font-semibold">Code profil</label>
@@ -250,49 +250,49 @@ async function saveProfile() {
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div class="space-y-1">
           <label class="block font-label-md text-label-md text-primary font-semibold">Titre professionnel *</label>
-          <input v-model="form.title" required type="text" class="w-full px-3.5 py-2 rounded-lg bg-surface-container-low border border-outline-variant/40 text-primary text-body-sm" />
+          <input v-model="form.title" required type="text" placeholder="Ex. : Expert Contrôle Qualité & Microbiologie" class="w-full px-3.5 py-2 rounded-lg bg-surface-container-low border border-outline-variant/40 text-primary text-body-sm" />
         </div>
         <div class="space-y-1">
           <label class="block font-label-md text-label-md text-primary font-semibold">Sous-titre en-tête</label>
-          <input v-model="form.subtitle" type="text" class="w-full px-3.5 py-2 rounded-lg bg-surface-container-low border border-outline-variant/40 text-primary text-body-sm" />
+          <input v-model="form.subtitle" type="text" placeholder="Ex. : Expertise technique au service de l'industrie" class="w-full px-3.5 py-2 rounded-lg bg-surface-container-low border border-outline-variant/40 text-primary text-body-sm" />
         </div>
       </div>
 
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div class="space-y-1">
           <label class="block font-label-md text-label-md text-primary font-semibold">Présentation Hero</label>
-          <textarea v-model="form.bio" rows="3" class="w-full px-3.5 py-2 rounded-lg bg-surface-container-low border border-outline-variant/40 text-primary text-body-sm"></textarea>
+          <textarea v-model="form.bio" rows="3" placeholder="Présentez brièvement votre profil, vos années d'expérience et vos domaines d'expertise..." class="w-full px-3.5 py-2 rounded-lg bg-surface-container-low border border-outline-variant/40 text-primary text-body-sm"></textarea>
         </div>
         <div class="space-y-1">
           <label class="block font-label-md text-label-md text-primary font-semibold">Résumé Pied de page</label>
-          <textarea v-model="form.footer_bio" rows="3" class="w-full px-3.5 py-2 rounded-lg bg-surface-container-low border border-outline-variant/40 text-primary text-body-sm"></textarea>
+          <textarea v-model="form.footer_bio" rows="3" placeholder="Résumé court affiché dans le pied de page du site..." class="w-full px-3.5 py-2 rounded-lg bg-surface-container-low border border-outline-variant/40 text-primary text-body-sm"></textarea>
         </div>
       </div>
 
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         <div class="space-y-1">
           <label class="block font-label-md text-label-md text-primary font-semibold">Accroche Hero</label>
-          <input v-model="form.hero_kicker" type="text" class="w-full px-3.5 py-2 rounded-lg bg-surface-container-low border border-outline-variant/40 text-primary text-body-sm" />
+          <input v-model="form.hero_kicker" type="text" placeholder="Ex. : Disponible pour vos projets industriels" class="w-full px-3.5 py-2 rounded-lg bg-surface-container-low border border-outline-variant/40 text-primary text-body-sm" />
         </div>
         <div class="space-y-1">
           <label class="block font-label-md text-label-md text-primary font-semibold">Statut opérationnel</label>
-          <input v-model="form.operational_status" type="text" class="w-full px-3.5 py-2 rounded-lg bg-surface-container-low border border-outline-variant/40 text-primary text-body-sm" />
+          <input v-model="form.operational_status" type="text" placeholder="Ex. : En activité · BPL" class="w-full px-3.5 py-2 rounded-lg bg-surface-container-low border border-outline-variant/40 text-primary text-body-sm" />
         </div>
         <div class="space-y-1">
           <label class="block font-label-md text-label-md text-primary font-semibold">Site actuel (bandeau)</label>
-          <input v-model="form.current_site_badge" type="text" class="w-full px-3.5 py-2 rounded-lg bg-surface-container-low border border-outline-variant/40 text-primary text-body-sm" />
+          <input v-model="form.current_site_badge" type="text" placeholder="Ex. : Solibra · Bouaflé" class="w-full px-3.5 py-2 rounded-lg bg-surface-container-low border border-outline-variant/40 text-primary text-body-sm" />
         </div>
         <div class="space-y-1">
           <label class="block font-label-md text-label-md text-primary font-semibold">Disponibilité</label>
-          <input v-model="form.availability_label" type="text" class="w-full px-3.5 py-2 rounded-lg bg-surface-container-low border border-outline-variant/40 text-primary text-body-sm" />
+          <input v-model="form.availability_label" type="text" placeholder="Ex. : Disponible immédiatement" class="w-full px-3.5 py-2 rounded-lg bg-surface-container-low border border-outline-variant/40 text-primary text-body-sm" />
         </div>
         <div class="space-y-1">
           <label class="block font-label-md text-label-md text-primary font-semibold">Badge conformité</label>
-          <input v-model="form.compliance_badge" type="text" class="w-full px-3.5 py-2 rounded-lg bg-surface-container-low border border-outline-variant/40 text-primary text-body-sm" />
+          <input v-model="form.compliance_badge" type="text" placeholder="Ex. : Conforme HACCP" class="w-full px-3.5 py-2 rounded-lg bg-surface-container-low border border-outline-variant/40 text-primary text-body-sm" />
         </div>
         <div class="space-y-1">
           <label class="block font-label-md text-label-md text-primary font-semibold">Badge spécialité</label>
-          <input v-model="form.specialty_badge" type="text" class="w-full px-3.5 py-2 rounded-lg bg-surface-container-low border border-outline-variant/40 text-primary text-body-sm" />
+          <input v-model="form.specialty_badge" type="text" placeholder="Ex. : Microbiologie & QHSE" class="w-full px-3.5 py-2 rounded-lg bg-surface-container-low border border-outline-variant/40 text-primary text-body-sm" />
         </div>
       </div>
     </section>
@@ -305,35 +305,35 @@ async function saveProfile() {
       <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         <div class="space-y-1">
           <label class="block font-label-md text-label-md text-primary font-semibold">Localisation principale</label>
-          <input v-model="form.location" type="text" class="w-full px-3.5 py-2 rounded-lg bg-surface-container-low border border-outline-variant/40 text-primary text-body-sm" />
+          <input v-model="form.location" type="text" placeholder="Ex. : Bouaflé, Côte d'Ivoire" class="w-full px-3.5 py-2 rounded-lg bg-surface-container-low border border-outline-variant/40 text-primary text-body-sm" />
         </div>
         <div class="space-y-1">
           <label class="block font-label-md text-label-md text-primary font-semibold">Localisation secondaire</label>
-          <input v-model="form.secondary_location" type="text" class="w-full px-3.5 py-2 rounded-lg bg-surface-container-low border border-outline-variant/40 text-primary text-body-sm" />
+          <input v-model="form.secondary_location" type="text" placeholder="Ex. : Abidjan, Côte d'Ivoire" class="w-full px-3.5 py-2 rounded-lg bg-surface-container-low border border-outline-variant/40 text-primary text-body-sm" />
         </div>
         <div class="space-y-1">
           <label class="block font-label-md text-label-md text-primary font-semibold">Email public</label>
-          <input v-model="form.email" type="email" class="w-full px-3.5 py-2 rounded-lg bg-surface-container-low border border-outline-variant/40 text-primary text-body-sm" />
+          <input v-model="form.email" type="email" placeholder="Ex. : contact@exemple.com" class="w-full px-3.5 py-2 rounded-lg bg-surface-container-low border border-outline-variant/40 text-primary text-body-sm" />
         </div>
         <div class="space-y-1">
           <label class="block font-label-md text-label-md text-primary font-semibold">Téléphone principal</label>
-          <input v-model="form.phone_primary" type="text" class="w-full px-3.5 py-2 rounded-lg bg-surface-container-low border border-outline-variant/40 text-primary text-body-sm" />
+          <input v-model="form.phone_primary" type="text" placeholder="Ex. : +225 07 00 00 00 00" class="w-full px-3.5 py-2 rounded-lg bg-surface-container-low border border-outline-variant/40 text-primary text-body-sm" />
         </div>
         <div class="space-y-1">
           <label class="block font-label-md text-label-md text-primary font-semibold">Téléphone secondaire</label>
-          <input v-model="form.phone_secondary" type="text" class="w-full px-3.5 py-2 rounded-lg bg-surface-container-low border border-outline-variant/40 text-primary text-body-sm" />
+          <input v-model="form.phone_secondary" type="text" placeholder="Ex. : +225 05 00 00 00 00" class="w-full px-3.5 py-2 rounded-lg bg-surface-container-low border border-outline-variant/40 text-primary text-body-sm" />
         </div>
         <div class="space-y-1">
           <label class="block font-label-md text-label-md text-primary font-semibold">WhatsApp URL</label>
-          <input v-model="form.whatsapp_url" type="url" class="w-full px-3.5 py-2 rounded-lg bg-surface-container-low border border-outline-variant/40 text-primary text-body-sm" />
+          <input v-model="form.whatsapp_url" type="url" placeholder="https://wa.me/2250700000000" class="w-full px-3.5 py-2 rounded-lg bg-surface-container-low border border-outline-variant/40 text-primary text-body-sm" />
         </div>
         <div class="space-y-1 md:col-span-2">
           <label class="block font-label-md text-label-md text-primary font-semibold">LinkedIn URL</label>
-          <input v-model="form.linkedin_url" type="url" class="w-full px-3.5 py-2 rounded-lg bg-surface-container-low border border-outline-variant/40 text-primary text-body-sm" />
+          <input v-model="form.linkedin_url" type="url" placeholder="https://linkedin.com/in/votre-profil" class="w-full px-3.5 py-2 rounded-lg bg-surface-container-low border border-outline-variant/40 text-primary text-body-sm" />
         </div>
         <div class="space-y-1">
           <label class="block font-label-md text-label-md text-primary font-semibold">Mention âge / profil</label>
-          <input v-model="form.age_label" type="text" class="w-full px-3.5 py-2 rounded-lg bg-surface-container-low border border-outline-variant/40 text-primary text-body-sm" />
+          <input v-model="form.age_label" type="text" placeholder="Ex. : 28 ans · Profil ingénieur" class="w-full px-3.5 py-2 rounded-lg bg-surface-container-low border border-outline-variant/40 text-primary text-body-sm" />
         </div>
       </div>
     </section>

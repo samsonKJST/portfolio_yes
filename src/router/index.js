@@ -7,6 +7,7 @@ import InnovationsView from '../views/InnovationsView.vue'
 
 const AdminLayout = () => import('../components/admin/AdminLayout.vue')
 const AdminLoginView = () => import('../views/admin/AdminLoginView.vue')
+const AdminResetPasswordView = () => import('../views/admin/AdminResetPasswordView.vue')
 const AdminDashboardView = () => import('../views/admin/AdminDashboardView.vue')
 const AdminProfileView = () => import('../views/admin/AdminProfileView.vue')
 const AdminExperiencesView = () => import('../views/admin/AdminExperiencesView.vue')
@@ -51,6 +52,15 @@ const router = createRouter({
         title: 'Connexion Administration — Portfolio',
         hidePublicChrome: true,
         guestOnlyAdmin: true
+      }
+    },
+    {
+      path: '/admin/reset-password',
+      name: 'admin-reset-password',
+      component: AdminResetPasswordView,
+      meta: {
+        title: 'Réinitialisation du mot de passe — Portfolio',
+        hidePublicChrome: true
       }
     },
     {

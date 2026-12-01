@@ -55,7 +55,7 @@ const form = reactive({
 function openCreate() {
   editingId.value = null
   form.skill_type = activeType.value
-  form.category = activeType.value === 'protocol' ? 'physico-chimie' : 'general'
+  form.category = ''
   form.code = ''
   form.badge = ''
   form.title = ''
@@ -116,6 +116,11 @@ function openEdit(item) {
 async function saveSkill() {
   if (!form.title.trim()) {
     notifyError('Le nom est obligatoire.')
+    return
+  }
+
+  if (form.skill_type === 'protocol' && !form.category) {
+    notifyError('Veuillez sélectionner une catégorie de protocole.')
     return
   }
 
@@ -366,14 +371,14 @@ async function confirmDelete() {
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div class="space-y-1 sm:col-span-2">
                 <label class="block font-label-md text-label-md text-primary font-semibold">Nom / Titre *</label>
-                <input v-model="form.title" required type="text" class="w-full px-3 py-2 rounded-lg bg-surface-container-low border border-outline-variant/40 text-body-sm" />
+                <input v-model="form.title" required type="text" placeholder="Ex. : Python" class="w-full px-3 py-2 rounded-lg bg-surface-container-low border border-outline-variant/40 text-body-sm" />
               </div>
 
               <!-- Champs spécifiques BAR -->
               <template v-if="form.skill_type === 'bar'">
                 <div class="space-y-1">
                   <label class="block font-label-md text-label-md text-primary font-semibold">Niveau affiché</label>
-                  <input v-model="form.level_label" type="text" placeholder="98% • Expert" class="w-full px-3 py-2 rounded-lg bg-surface-container-low border border-outline-variant/40 text-body-sm" />
+                  <input v-model="form.level_label" type="text" placeholder="Ex. : Intermédiaire" class="w-full px-3 py-2 rounded-lg bg-surface-container-low border border-outline-variant/40 text-body-sm" />
                 </div>
                 <div class="space-y-1">
                   <label class="block font-label-md text-label-md text-primary font-semibold">Pourcentage (0-100)</label>
@@ -403,7 +408,8 @@ async function confirmDelete() {
                 </div>
                 <div class="space-y-1">
                   <label class="block font-label-md text-label-md text-primary font-semibold">Catégorie</label>
-                  <select v-model="form.category" class="w-full px-3 py-2 rounded-lg bg-surface-container-low border border-outline-variant/40 text-body-sm">
+                  <select v-model="form.category" required class="w-full px-3 py-2 rounded-lg bg-surface-container-low border border-outline-variant/40 text-body-sm">
+                    <option value="" disabled>Sélectionnez une catégorie</option>
                     <option value="physico-chimie">Physico-Chimie</option>
                     <option value="microbio">Microbiologie &amp; BPL</option>
                     <option value="sanitation">Sanitation CIP &amp; Gaz</option>
@@ -445,7 +451,7 @@ async function confirmDelete() {
 
             <div class="space-y-1">
               <label class="block font-label-md text-label-md text-primary font-semibold">Description</label>
-              <textarea v-model="form.description" rows="2" class="w-full px-3 py-2 rounded-lg bg-surface-container-low border border-outline-variant/40 text-body-sm"></textarea>
+              <textarea v-model="form.description" rows="2" placeholder="Décrivez brièvement cette compétence et son contexte d'utilisation..." class="w-full px-3 py-2 rounded-lg bg-surface-container-low border border-outline-variant/40 text-body-sm"></textarea>
             </div>
 
             <MediaUploader
@@ -461,11 +467,11 @@ async function confirmDelete() {
 
               <div class="space-y-1">
                 <label class="block font-label-sm text-label-sm text-primary font-semibold">Titre complet de la modale</label>
-                <input v-model="form.modalTitle" type="text" class="w-full px-3 py-2 rounded-lg bg-surface-container-lowest border border-outline-variant/40 text-body-sm" />
+                <input v-model="form.modalTitle" type="text" placeholder="Ex. : Méthode de titrage potentiométrique" class="w-full px-3 py-2 rounded-lg bg-surface-container-lowest border border-outline-variant/40 text-body-sm" />
               </div>
               <div class="space-y-1">
                 <label class="block font-label-sm text-label-sm text-primary font-semibold">Objectif industriel</label>
-                <textarea v-model="form.objective" rows="2" class="w-full px-3 py-2 rounded-lg bg-surface-container-lowest border border-outline-variant/40 text-body-sm"></textarea>
+                <textarea v-model="form.objective" rows="2" placeholder="Décrivez l'objectif industriel de ce protocole et son importance..." class="w-full px-3 py-2 rounded-lg bg-surface-container-lowest border border-outline-variant/40 text-body-sm"></textarea>
               </div>
 
               <!-- Lignes Instruments / Critères / Impact -->
@@ -504,7 +510,7 @@ async function confirmDelete() {
                 </div>
                 <div v-for="(st, idx) in form.steps" :key="idx" class="flex gap-2 items-center">
                   <span class="font-code-metric text-[12px] text-secondary font-bold w-6">{{ idx + 1 }}.</span>
-                  <input v-model="form.steps[idx]" type="text" class="flex-1 px-2.5 py-1.5 rounded bg-surface-container-lowest border border-outline-variant/40 text-body-sm" />
+                  <input v-model="form.steps[idx]" type="text" placeholder="Décrivez l'étape — Ex. : Préparer l'échantillon" class="flex-1 px-2.5 py-1.5 rounded bg-surface-container-lowest border border-outline-variant/40 text-body-sm" />
                   <button type="button" class="text-error" @click="form.steps.splice(idx, 1)">
                     <span class="material-symbols-outlined text-[18px]">delete</span>
                   </button>
@@ -513,7 +519,7 @@ async function confirmDelete() {
 
               <div class="space-y-1">
                 <label class="block font-label-sm text-label-sm text-primary font-semibold">Consignes de sécurité &amp; BPL</label>
-                <textarea v-model="form.safety" rows="2" class="w-full px-3 py-2 rounded-lg bg-surface-container-lowest border border-outline-variant/40 text-body-sm"></textarea>
+                <textarea v-model="form.safety" rows="2" placeholder="Indiquez les consignes de sécurité et les règles BPL à respecter..." class="w-full px-3 py-2 rounded-lg bg-surface-container-lowest border border-outline-variant/40 text-body-sm"></textarea>
               </div>
             </div>
 

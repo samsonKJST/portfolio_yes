@@ -280,15 +280,16 @@ async function confirmDelete() {
               </div>
               <div class="space-y-1 sm:col-span-2">
                 <label class="block font-label-md text-label-md text-primary font-semibold">Nom de la certification *</label>
-                <input v-model="form.title" required type="text" class="w-full px-3 py-2 rounded-lg bg-surface-container-low border border-outline-variant/40 text-body-sm" />
+                <input v-model="form.title" required type="text" placeholder="Ex. : Certification Power BI" class="w-full px-3 py-2 rounded-lg bg-surface-container-low border border-outline-variant/40 text-body-sm" />
               </div>
               <div class="space-y-1">
                 <label class="block font-label-md text-label-md text-primary font-semibold">Organisme</label>
-                <input v-model="form.issuer" type="text" class="w-full px-3 py-2 rounded-lg bg-surface-container-low border border-outline-variant/40 text-body-sm" />
+                <input v-model="form.issuer" type="text" placeholder="Ex. : Microsoft" class="w-full px-3 py-2 rounded-lg bg-surface-container-low border border-outline-variant/40 text-body-sm" />
               </div>
               <div class="space-y-1">
                 <label class="block font-label-md text-label-md text-primary font-semibold">Date d'obtention</label>
                 <input v-model="form.issued_at" type="date" class="w-full px-3 py-2 rounded-lg bg-surface-container-low border border-outline-variant/40 text-body-sm" />
+                <p class="text-[11px] text-on-surface-variant">Sélectionnez la date d'obtention (format AAAA-MM-JJ).</p>
               </div>
               <div class="space-y-1">
                 <label class="block font-label-md text-label-md text-primary font-semibold">Libellé méta</label>
@@ -300,7 +301,8 @@ async function confirmDelete() {
               </div>
               <div class="space-y-1">
                 <label class="block font-label-md text-label-md text-primary font-semibold">Lien de vérification</label>
-                <input v-model="form.credential_url" type="url" class="w-full px-3 py-2 rounded-lg bg-surface-container-low border border-outline-variant/40 text-body-sm" />
+                <input v-model="form.credential_url" type="url" placeholder="https://exemple.com/certificat" class="w-full px-3 py-2 rounded-lg bg-surface-container-low border border-outline-variant/40 text-body-sm" />
+                <p class="text-[11px] text-on-surface-variant">URL complète commençant par https:// vers le certificat officiel.</p>
               </div>
               <div class="space-y-1">
                 <label class="block font-label-md text-label-md text-primary font-semibold">Ordre d'affichage</label>
@@ -310,7 +312,7 @@ async function confirmDelete() {
 
             <div class="space-y-1">
               <label class="block font-label-md text-label-md text-primary font-semibold">Description</label>
-              <textarea v-model="form.description" rows="3" class="w-full px-3 py-2 rounded-lg bg-surface-container-low border border-outline-variant/40 text-body-sm"></textarea>
+              <textarea v-model="form.description" rows="3" placeholder="Décrivez l'objectif et les compétences validées par cette certification..." class="w-full px-3 py-2 rounded-lg bg-surface-container-low border border-outline-variant/40 text-body-sm"></textarea>
             </div>
 
             <div class="flex flex-wrap gap-5">
