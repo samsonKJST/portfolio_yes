@@ -1,40 +1,66 @@
 <script setup>
-import { reactive, ref } from 'vue'
-import { profileInfo, certificationsList } from '../data/portfolioData'
+import { computed, ref } from 'vue'
+import PortfolioStatusBanner from '../components/PortfolioStatusBanner.vue'
+import { useContactForm } from '../composables/useContactForm'
+import { usePortfolioData } from '../composables/usePortfolioData'
+import { toTelHref } from '../utils/portfolioHelpers'
 
-const contactForm = reactive({
-  name: '',
-  company: '',
-  email: '',
-  phone: '',
-  subject: 'recrutement',
-  message: ''
+const {
+  profile,
+  certifications,
+  projects,
+  loading,
+  error,
+  refreshPortfolioData
+} = usePortfolioData()
+
+const activeProjectCategory = ref('all')
+
+const projectCategories = [
+  { key: 'all', label: 'Tous' },
+  { key: 'rd_agro', label: 'R&D Agro' },
+  { key: 'digital_design', label: 'Digital & Design' },
+  { key: 'ai_automation', label: 'IA & Automatisation' },
+  { key: 'fintech_web3', label: 'FinTech & Web3' },
+  { key: 'cybersecurity', label: 'Cybersécurité' },
+  { key: 'other', label: 'Autre' }
+]
+
+const filteredProjects = computed(() => {
+  if (activeProjectCategory.value === 'all') return projects.value
+  return projects.value.filter((p) => p.category === activeProjectCategory.value)
 })
 
-const submitting = ref(false)
-const submitted = ref(false)
+const telemetry = computed(() => profile.value?.laboratory_telemetry || {})
 
-function handleFormSubmit() {
-  submitting.value = true
-  setTimeout(() => {
-    submitting.value = false
-    submitted.value = true
-  }, 450)
-}
-
-function resetForm() {
-  contactForm.name = ''
-  contactForm.company = ''
-  contactForm.email = ''
-  contactForm.phone = ''
-  contactForm.subject = 'recrutement'
-  contactForm.message = ''
-  submitted.value = false
-}
+const {
+  form: contactForm,
+  submitting,
+  submitted,
+  errorMessage: contactError,
+  lastSubmitted,
+  submitForm: handleFormSubmit,
+  resetAll: resetForm
+} = useContactForm({
+  sourcePage: 'innovations',
+  defaultSubject: 'recrutement',
+  subjectLabels: {
+    recrutement: 'Recrutement Contrôle Qualité / Laboratoire',
+    rd: 'Consultance R&D / Agroalimentaire',
+    design: 'Conception Graphique / Supports Scientifiques',
+    autre: 'Autre opportunité professionnelle'
+  }
+})
 </script>
 
 <template>
   <div class="flex flex-col w-full">
+    <PortfolioStatusBanner
+      :loading="loading && !profile && !certifications.length && !projects.length"
+      :error="error"
+      @retry="refreshPortfolioData"
+    />
+
     <!-- SECTION HERO / BANNER DE SYNTHÈSE HYBRIDE -->
     <section class="relative w-full overflow-hidden bg-surface-container-low py-space-2xl px-margin-mobile md:px-margin">
       <div class="max-w-7xl mx-auto flex flex-col lg:flex-row items-start justify-between gap-space-xl">
@@ -49,30 +75,22 @@ function resetForm() {
           </h1>
           <p class="font-body-lg text-body-md md:text-body-lg text-on-surface-variant max-w-2xl">
             Au-delà des paillasses de laboratoire et de l’analyse physico-chimique certifiée, découvrez le profil
-            polyvalent de <strong>{{ profileInfo.fullName }}</strong> : vulgarisateur technologique, designer graphique,
-            analyste financier Web3 et praticien en IA générative appliquée.
+            polyvalent de <strong>{{ profile?.full_name || 'Jean Yves Diomandé' }}</strong> : vulgarisateur technologique,
+            designer graphique, analyste financier Web3 et praticien en IA générative appliquée.
           </p>
 
-          <div class="grid grid-cols-2 sm:grid-cols-4 gap-space-sm pt-space-md">
-            <div class="p-space-md bg-surface-container-lowest rounded-xl shadow-sm">
-              <span class="font-label-sm text-label-sm text-outline uppercase">Veille &amp; Blog</span>
-              <div class="font-headline-md text-headline-md text-primary mt-1 tabular-nums">20+ Art.</div>
-              <p class="font-code-metric text-code-metric text-secondary mt-0.5">Vulgarisation R&amp;D</p>
-            </div>
-            <div class="p-space-md bg-surface-container-lowest rounded-xl shadow-sm">
-              <span class="font-label-sm text-label-sm text-outline uppercase">Design Numérique</span>
-              <div class="font-headline-md text-headline-md text-primary mt-1">Photoshop</div>
-              <p class="font-code-metric text-code-metric text-secondary mt-0.5">Visuels &amp; Branding</p>
-            </div>
-            <div class="p-space-md bg-surface-container-lowest rounded-xl shadow-sm">
-              <span class="font-label-sm text-label-sm text-outline uppercase">Marchés &amp; Web3</span>
-              <div class="font-headline-md text-headline-md text-primary mt-1">Binance</div>
-              <p class="font-code-metric text-code-metric text-secondary mt-0.5">Hasheur Crypto</p>
-            </div>
-            <div class="p-space-md bg-surface-container-lowest rounded-xl shadow-sm">
-              <span class="font-label-sm text-label-sm text-outline uppercase">Sécurité Info</span>
-              <div class="font-headline-md text-headline-md text-primary mt-1">White Hat</div>
-              <p class="font-code-metric text-code-metric text-secondary mt-0.5">Éthique &amp; Hygiène</p>
+          <div
+            v-if="telemetry.innovationsStats?.length"
+            class="grid grid-cols-2 sm:grid-cols-4 gap-space-sm pt-space-md"
+          >
+            <div
+              v-for="stat in telemetry.innovationsStats"
+              :key="stat.kicker"
+              class="p-space-md bg-surface-container-lowest rounded-xl shadow-sm"
+            >
+              <span class="font-label-sm text-label-sm text-outline uppercase">{{ stat.kicker }}</span>
+              <div class="font-headline-md text-headline-md text-primary mt-1 tabular-nums">{{ stat.value }}</div>
+              <p class="font-code-metric text-code-metric text-secondary mt-0.5">{{ stat.subtitle }}</p>
             </div>
           </div>
         </div>
@@ -81,39 +99,52 @@ function resetForm() {
         <div class="w-full lg:w-96 p-space-lg bg-surface-container-lowest rounded-xl shadow-md flex flex-col gap-space-md shrink-0 border border-outline-variant/30">
           <div class="flex items-center gap-space-md">
             <img
-              :alt="profileInfo.fullName"
+              v-if="profile?.portrait_url"
+              :alt="profile.full_name"
               class="w-16 h-16 rounded-xl object-cover ring-2 ring-secondary shadow-sm"
-              :src="profileInfo.portraitUrl"
+              :src="profile.portrait_url"
             />
+            <div
+              v-else
+              class="w-16 h-16 rounded-xl bg-surface-container-high flex items-center justify-center text-primary ring-2 ring-secondary"
+            >
+              <span class="material-symbols-outlined text-[28px]">person</span>
+            </div>
             <div class="flex flex-col">
-              <span class="font-headline-sm text-headline-sm text-primary">D. M. Jean Yves</span>
-              <span class="font-label-sm text-label-sm text-secondary font-semibold">
-                BTS IACC • Technologue Hybride
+              <span class="font-headline-sm text-headline-sm text-primary">
+                {{ profile?.short_name || 'Profil non publié' }}
               </span>
-              <span class="font-code-metric text-code-metric text-on-surface-variant flex items-center gap-1 mt-1">
+              <span class="font-label-sm text-label-sm text-secondary font-semibold">
+                {{ profile?.subtitle || 'En attente de données' }}
+              </span>
+              <span v-if="profile" class="font-code-metric text-code-metric text-on-surface-variant flex items-center gap-1 mt-1">
                 <span class="material-symbols-outlined text-[14px] text-secondary">verified</span>
                 Profil Certifié
               </span>
             </div>
           </div>
 
-          <div class="p-space-sm bg-surface-container-low rounded-lg space-y-1">
+          <div v-if="telemetry.rigorPercent !== undefined" class="p-space-sm bg-surface-container-low rounded-lg space-y-1">
             <div class="flex items-center justify-between text-body-sm font-body-sm text-on-surface-variant">
               <span>Rigueur Scientifique</span>
-              <span class="font-code-metric text-code-metric font-bold text-primary tabular-nums">100%</span>
+              <span class="font-code-metric text-code-metric font-bold text-primary tabular-nums">
+                {{ telemetry.rigorPercent }}%
+              </span>
             </div>
             <div class="w-full h-1.5 bg-surface-container-high rounded-full overflow-hidden">
-              <div class="h-full bg-secondary w-full"></div>
+              <div class="h-full bg-secondary" :style="{ width: `${telemetry.rigorPercent}%` }"></div>
             </div>
           </div>
 
-          <div class="p-space-sm bg-surface-container-low rounded-lg space-y-1">
+          <div v-if="telemetry.digitalAgilityPercent !== undefined" class="p-space-sm bg-surface-container-low rounded-lg space-y-1">
             <div class="flex items-center justify-between text-body-sm font-body-sm text-on-surface-variant">
               <span>Agilité Digitale &amp; IA</span>
-              <span class="font-code-metric text-code-metric font-bold text-primary tabular-nums">92%</span>
+              <span class="font-code-metric text-code-metric font-bold text-primary tabular-nums">
+                {{ telemetry.digitalAgilityPercent }}%
+              </span>
             </div>
             <div class="w-full h-1.5 bg-surface-container-high rounded-full overflow-hidden">
-              <div class="h-full bg-secondary w-[92%]"></div>
+              <div class="h-full bg-secondary" :style="{ width: `${telemetry.digitalAgilityPercent}%` }"></div>
             </div>
           </div>
 
@@ -125,6 +156,122 @@ function resetForm() {
             <span>Entrer en contact direct</span>
           </a>
         </div>
+      </div>
+    </section>
+
+    <!-- PROJETS & RÉALISATIONS PUBLIÉS (Table Supabase: projects) -->
+    <section class="max-w-7xl mx-auto w-full px-margin-mobile md:px-margin pt-space-2xl space-y-space-xl">
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-space-md">
+        <div>
+          <div class="flex items-center gap-2 text-secondary font-label-sm text-label-sm uppercase tracking-wider">
+            <span class="material-symbols-outlined text-[18px]">rocket_launch</span>
+            Portefeuille Dynamique • R&amp;D &amp; Digital
+          </div>
+          <h2 class="font-headline-lg text-headline-lg text-primary tracking-tight mt-1">
+            Projets &amp; Réalisations
+          </h2>
+        </div>
+
+        <div class="flex flex-wrap gap-1.5 p-1 bg-surface-container-low rounded-lg border border-outline-variant/30">
+          <button
+            v-for="cat in projectCategories"
+            :key="cat.key"
+            type="button"
+            class="px-3 py-1.5 rounded font-label-sm text-label-sm transition-all"
+            :class="
+              activeProjectCategory === cat.key
+                ? 'bg-primary text-on-primary font-semibold'
+                : 'text-on-surface-variant hover:text-primary hover:bg-surface-container'
+            "
+            @click="activeProjectCategory = cat.key"
+          >
+            {{ cat.label }}
+          </button>
+        </div>
+      </div>
+
+      <div v-if="loading && !projects.length" class="grid grid-cols-1 md:grid-cols-3 gap-space-lg">
+        <div v-for="n in 3" :key="n" class="h-64 rounded-xl bg-surface-container-lowest animate-pulse border border-outline-variant/20"></div>
+      </div>
+
+      <div v-else-if="filteredProjects.length" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-space-lg">
+        <article
+          v-for="proj in filteredProjects"
+          :key="proj.id"
+          class="bg-surface-container-lowest rounded-xl shadow-sm hover:shadow-md transition-all flex flex-col justify-between overflow-hidden border border-outline-variant/30"
+        >
+          <div>
+            <div v-if="proj.image_url" class="h-44 w-full bg-surface-container overflow-hidden relative">
+              <img :src="proj.image_url" :alt="proj.title" class="w-full h-full object-cover" />
+              <span
+                v-if="proj.status_badge"
+                class="absolute top-3 right-3 px-2.5 py-0.5 rounded-full bg-primary/90 text-on-primary font-code-metric text-[11px]"
+              >
+                {{ proj.status_badge }}
+              </span>
+            </div>
+            <div class="p-space-lg space-y-space-sm">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-label-sm text-label-sm uppercase text-secondary font-semibold">
+                  {{ proj.pillar_label || proj.category }}
+                </span>
+                <span v-if="proj.code" class="font-code-metric text-code-metric text-outline">{{ proj.code }}</span>
+              </div>
+              <h3 class="font-headline-sm text-headline-sm text-primary">{{ proj.title }}</h3>
+              <p v-if="proj.subtitle" class="font-body-sm text-body-sm text-secondary font-medium">{{ proj.subtitle }}</p>
+              <p class="font-body-sm text-body-sm text-on-surface-variant leading-relaxed">
+                {{ proj.summary || proj.description }}
+              </p>
+
+              <div v-if="proj.tags?.length" class="pt-2 flex flex-wrap gap-1.5">
+                <span
+                  v-for="tag in proj.tags"
+                  :key="tag"
+                  class="px-2.5 py-1 rounded bg-surface-container text-on-surface font-code-metric text-code-metric"
+                >
+                  {{ tag }}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div
+            v-if="proj.live_url || proj.repo_url"
+            class="px-space-lg py-space-sm border-t border-surface-container flex items-center gap-4"
+          >
+            <a
+              v-if="proj.live_url"
+              :href="proj.live_url"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="inline-flex items-center gap-1 font-label-md text-label-md text-secondary font-semibold hover:underline"
+            >
+              <span>Voir le projet</span>
+              <span class="material-symbols-outlined text-[16px]">open_in_new</span>
+            </a>
+            <a
+              v-if="proj.repo_url"
+              :href="proj.repo_url"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="inline-flex items-center gap-1 font-label-md text-label-md text-primary font-semibold hover:underline"
+            >
+              <span>GitHub</span>
+              <span class="material-symbols-outlined text-[16px]">code</span>
+            </a>
+          </div>
+        </article>
+      </div>
+
+      <div
+        v-else
+        class="p-space-xl rounded-xl bg-surface-container-lowest border border-outline-variant/30 text-center space-y-2"
+      >
+        <span class="material-symbols-outlined text-[28px] text-secondary">folder_open</span>
+        <p class="font-headline-sm text-headline-sm text-primary">Aucun projet publié pour le moment</p>
+        <p class="font-body-sm text-body-sm text-on-surface-variant">
+          Les projets ajoutés et publiés depuis l'espace administrateur apparaîtront dans cette section.
+        </p>
       </div>
     </section>
 
@@ -380,15 +527,19 @@ function resetForm() {
             Certifications &amp; Formations Spécialisées
           </h2>
         </div>
-        <span class="font-code-metric text-code-metric text-outline">
-          SOURCE : DOCUMENTATION ACADÉMIQUE DIOMANDE M. J. YVES
+        <span class="font-code-metric text-code-metric text-outline uppercase">
+          {{ certifications.length }} ACCRÉDITATIONS PUBLIÉES
         </span>
       </div>
 
-      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-space-lg">
+      <div v-if="loading && !certifications.length" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-space-lg">
+        <div v-for="n in 3" :key="n" class="h-56 rounded-xl bg-surface-container-lowest animate-pulse border border-outline-variant/20"></div>
+      </div>
+
+      <div v-else-if="certifications.length" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-space-lg">
         <div
-          v-for="cert in certificationsList"
-          :key="cert.code"
+          v-for="cert in certifications"
+          :key="cert.id || cert.code"
           class="p-space-xl bg-surface-container-lowest rounded-xl shadow-sm hover:shadow-md transition-all flex flex-col justify-between space-y-space-md border border-outline-variant/30"
         >
           <div class="space-y-space-sm">
@@ -396,23 +547,45 @@ function resetForm() {
               <span
                 class="px-2.5 py-1 rounded font-code-metric text-code-metric font-semibold"
                 :class="
-                  cert.highlight
+                  cert.is_highlighted
                     ? 'bg-secondary-fixed text-on-secondary-fixed'
                     : 'bg-surface-container text-on-surface'
                 "
               >
                 {{ cert.code }}
               </span>
-              <span class="material-symbols-outlined text-secondary">{{ cert.icon }}</span>
+              <span class="material-symbols-outlined text-secondary">{{ cert.icon || 'workspace_premium' }}</span>
             </div>
             <h3 class="font-headline-sm text-headline-sm text-primary">{{ cert.title }}</h3>
             <p class="font-body-sm text-body-sm text-on-surface-variant leading-relaxed">{{ cert.description }}</p>
+            <p v-if="cert.issuer" class="font-code-metric text-code-metric text-outline">
+              Organisme : {{ cert.issuer }}<template v-if="cert.issued_at"> • {{ cert.issued_at }}</template>
+            </p>
           </div>
-          <div class="pt-space-sm border-t border-surface-container flex items-center justify-between text-body-sm font-body-sm text-on-surface-variant">
-            <span class="font-label-sm text-label-sm uppercase text-outline">{{ cert.metaLabel }}</span>
-            <span class="font-code-metric text-code-metric text-primary font-bold">{{ cert.metaValue }}</span>
+          <div class="pt-space-sm border-t border-surface-container flex items-center justify-between gap-2 text-body-sm font-body-sm text-on-surface-variant">
+            <span class="font-label-sm text-label-sm uppercase text-outline">{{ cert.meta_label }}</span>
+            <div class="flex items-center gap-2">
+              <span class="font-code-metric text-code-metric text-primary font-bold">{{ cert.meta_value }}</span>
+              <a
+                v-if="cert.credential_url"
+                :href="cert.credential_url"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="text-secondary hover:underline inline-flex items-center"
+                title="Vérifier l'accréditation"
+              >
+                <span class="material-symbols-outlined text-[16px]">open_in_new</span>
+              </a>
+            </div>
           </div>
         </div>
+      </div>
+
+      <div
+        v-else
+        class="p-space-xl rounded-xl bg-surface-container-lowest border border-outline-variant/30 text-center text-on-surface-variant font-body-md"
+      >
+        Aucune certification publiée pour le moment.
       </div>
     </section>
 
@@ -432,95 +605,116 @@ function resetForm() {
               Fiche Contact &amp; Entrée en Relation Directe
             </h2>
           </div>
-          <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-surface-container-lowest text-secondary font-code-metric text-code-metric shadow-sm w-fit">
+          <div
+            v-if="profile?.availability_label"
+            class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-surface-container-lowest text-secondary font-code-metric text-code-metric shadow-sm w-fit"
+          >
             <span class="w-2 h-2 rounded-full bg-secondary"></span>
-            Disponible immédiatement en Côte d'Ivoire &amp; Remote
+            {{ profile.availability_label }}
           </div>
         </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-space-xl">
           <!-- Coordonnées Officielles -->
           <div class="lg:col-span-5 bg-surface-container-lowest rounded-xl p-space-xl shadow-md flex flex-col justify-between space-y-space-lg border border-outline-variant/30">
-            <div class="space-y-space-md">
+            <div v-if="profile" class="space-y-space-md">
               <div class="flex items-center gap-space-md">
                 <img
-                  :alt="`${profileInfo.fullName} - Photo Officielle`"
+                  v-if="profile.portrait_url"
+                  :alt="`${profile.full_name} - Photo Officielle`"
                   class="w-20 h-20 rounded-xl object-cover ring-4 ring-secondary/20 shadow-sm"
-                  :src="profileInfo.portraitUrl"
+                  :src="profile.portrait_url"
                 />
+                <div
+                  v-else
+                  class="w-20 h-20 rounded-xl bg-surface-container-high flex items-center justify-center text-primary ring-4 ring-secondary/20"
+                >
+                  <span class="material-symbols-outlined text-[32px]">person</span>
+                </div>
                 <div>
-                  <h3 class="font-headline-md text-headline-md text-primary">Diomande Massa J. Yves</h3>
-                  <p class="font-body-sm text-body-sm text-secondary font-semibold">
-                    21 ans • Technologue Agro &amp; Analyste
+                  <h3 class="font-headline-md text-headline-md text-primary">{{ profile.short_name }}</h3>
+                  <p v-if="profile.age_label" class="font-body-sm text-body-sm text-secondary font-semibold">
+                    {{ profile.age_label }}
                   </p>
-                  <p class="font-code-metric text-code-metric text-on-surface-variant">
-                    Célibataire sans enfants • Mobile
+                  <p v-if="profile.personal_status_label" class="font-code-metric text-code-metric text-on-surface-variant">
+                    {{ profile.personal_status_label }}
                   </p>
                 </div>
               </div>
 
               <div class="space-y-space-sm pt-2">
                 <a
+                  v-if="profile.phone_primary"
                   class="p-space-sm bg-surface-container-low hover:bg-surface-container rounded-lg flex items-center justify-between transition-colors"
-                  href="tel:+2250503392042"
+                  :href="toTelHref(profile.phone_primary)"
                 >
                   <div class="flex items-center gap-3">
                     <span class="material-symbols-outlined text-secondary">phone_iphone</span>
                     <span class="font-body-md text-body-md text-primary font-medium tabular-nums">
-                      {{ profileInfo.phonePrimary }}
+                      {{ profile.phone_primary }}
                     </span>
                   </div>
                   <span class="font-label-sm text-label-sm uppercase text-secondary">Principal / WA</span>
                 </a>
 
                 <a
+                  v-if="profile.phone_secondary"
                   class="p-space-sm bg-surface-container-low hover:bg-surface-container rounded-lg flex items-center justify-between transition-colors"
-                  href="tel:+2250104392303"
+                  :href="toTelHref(profile.phone_secondary)"
                 >
                   <div class="flex items-center gap-3">
                     <span class="material-symbols-outlined text-secondary">call</span>
                     <span class="font-body-md text-body-md text-primary font-medium tabular-nums">
-                      {{ profileInfo.phoneSecondary }}
+                      {{ profile.phone_secondary }}
                     </span>
                   </div>
                   <span class="font-label-sm text-label-sm uppercase text-outline">Secondaire</span>
                 </a>
 
                 <a
+                  v-if="profile.email"
                   class="p-space-sm bg-surface-container-low hover:bg-surface-container rounded-lg flex items-center justify-between transition-colors gap-2"
-                  :href="`mailto:${profileInfo.email}`"
+                  :href="`mailto:${profile.email}`"
                 >
                   <div class="flex items-center gap-3 min-w-0">
                     <span class="material-symbols-outlined text-secondary shrink-0">mail</span>
                     <span class="font-body-md text-body-md text-primary font-medium truncate">
-                      {{ profileInfo.email }}
+                      {{ profile.email }}
                     </span>
                   </div>
                   <span class="font-label-sm text-label-sm uppercase text-outline shrink-0">Email</span>
                 </a>
 
-                <div class="p-space-sm bg-surface-container-low rounded-lg space-y-2">
-                  <div class="flex items-start gap-3">
+                <div
+                  v-if="profile.location || profile.secondary_location"
+                  class="p-space-sm bg-surface-container-low rounded-lg space-y-2"
+                >
+                  <div v-if="profile.location" class="flex items-start gap-3">
                     <span class="material-symbols-outlined text-secondary mt-0.5">location_on</span>
                     <div class="text-body-sm font-body-sm">
-                      <p class="font-medium text-primary">Bouaflé (Région de la Marahoué)</p>
-                      <p class="text-on-surface-variant">Résidence actuelle Solibra / R&amp;D</p>
+                      <p class="font-medium text-primary">{{ profile.location }}</p>
+                      <p class="text-on-surface-variant">Localisation principale</p>
                     </div>
                   </div>
-                  <div class="flex items-start gap-3 pt-1">
+                  <div v-if="profile.secondary_location" class="flex items-start gap-3 pt-1">
                     <span class="material-symbols-outlined text-outline mt-0.5">home_pin</span>
                     <div class="text-body-sm font-body-sm">
-                      <p class="font-medium text-primary">Abobo-Soghefia, Abidjan</p>
-                      <p class="text-on-surface-variant">Attachement familial &amp; base académique</p>
+                      <p class="font-medium text-primary">{{ profile.secondary_location }}</p>
+                      <p class="text-on-surface-variant">Base secondaire</p>
                     </div>
                   </div>
                 </div>
               </div>
             </div>
 
+            <p v-else class="font-body-sm text-body-sm text-on-surface-variant">
+              Aucune coordonnée publiée pour le moment.
+            </p>
+
             <a
+              v-if="profile?.linkedin_url"
               class="w-full py-3 px-4 bg-primary hover:bg-primary-container text-on-primary rounded-xl font-label-lg text-label-lg transition-all shadow-md flex items-center justify-center gap-3"
-              :href="profileInfo.linkedinUrl"
+              :href="profile.linkedin_url"
               rel="noopener noreferrer"
               target="_blank"
             >
@@ -540,20 +734,22 @@ function resetForm() {
               </p>
 
               <div
-                v-if="submitted"
+                v-if="submitted && lastSubmitted"
                 class="p-space-lg bg-secondary-fixed/50 text-on-secondary-fixed rounded-xl space-y-3"
               >
                 <div class="flex items-center gap-2 font-headline-sm text-primary">
                   <span class="material-symbols-outlined text-secondary">check_circle</span>
-                  <span>Message préparé avec succès !</span>
+                  <span>Message envoyé avec succès !</span>
                 </div>
                 <p class="font-body-sm text-on-surface-variant">
-                  Merci <strong>{{ contactForm.name }}</strong> ! Votre message a bien été enregistré pour
-                  <strong>{{ profileInfo.fullName }}</strong>, qui prendra contact rapidement.
+                  Merci <strong>{{ lastSubmitted.name }}</strong> ! Votre message (« {{ lastSubmitted.subject }} ») a bien
+                  été enregistré pour <strong>{{ profile?.full_name || 'Jean Yves Diomandé' }}</strong>, qui prendra
+                  contact rapidement.
                 </p>
                 <div class="flex flex-wrap gap-2">
                   <a
-                    :href="`mailto:${profileInfo.email}?subject=${encodeURIComponent(contactForm.subject)}&body=${encodeURIComponent(contactForm.message)}`"
+                    v-if="profile?.email"
+                    :href="`mailto:${profile.email}?subject=${encodeURIComponent(lastSubmitted.subject)}&body=${encodeURIComponent(lastSubmitted.message)}`"
                     class="inline-flex items-center gap-2 px-4 py-2 bg-primary text-on-primary rounded-lg font-label-md text-label-md"
                   >
                     <span class="material-symbols-outlined text-[16px]">mail</span>
@@ -569,7 +765,15 @@ function resetForm() {
                 </div>
               </div>
 
-              <form v-else class="space-y-space-md" @submit.prevent="handleFormSubmit">
+              <form v-else class="space-y-space-md" novalidate @submit.prevent="handleFormSubmit">
+                <div
+                  v-if="contactError"
+                  role="alert"
+                  class="p-3 rounded-lg bg-error-container text-on-error-container font-body-sm text-body-sm flex items-center gap-2 border border-error/20"
+                >
+                  <span class="material-symbols-outlined text-[18px] shrink-0">error</span>
+                  <span>{{ contactError }}</span>
+                </div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-space-md">
                   <div class="space-y-1">
                     <label class="font-label-sm text-label-sm uppercase text-on-surface-variant" for="inv-name">
@@ -578,7 +782,8 @@ function resetForm() {
                     <input
                       id="inv-name"
                       v-model="contactForm.name"
-                      class="w-full px-3.5 py-2.5 rounded-lg bg-surface-container-low text-on-surface font-body-sm text-body-sm focus:ring-2 focus:ring-secondary outline-none transition-all placeholder:text-outline"
+                      :disabled="submitting"
+                      class="w-full px-3.5 py-2.5 rounded-lg bg-surface-container-low text-on-surface font-body-sm text-body-sm focus:ring-2 focus:ring-secondary outline-none transition-all placeholder:text-outline disabled:opacity-60"
                       placeholder="Ex. Dr. Kouamé / Responsable RH"
                       required
                       type="text"
@@ -591,7 +796,8 @@ function resetForm() {
                     <input
                       id="inv-company"
                       v-model="contactForm.company"
-                      class="w-full px-3.5 py-2.5 rounded-lg bg-surface-container-low text-on-surface font-body-sm text-body-sm focus:ring-2 focus:ring-secondary outline-none transition-all placeholder:text-outline"
+                      :disabled="submitting"
+                      class="w-full px-3.5 py-2.5 rounded-lg bg-surface-container-low text-on-surface font-body-sm text-body-sm focus:ring-2 focus:ring-secondary outline-none transition-all placeholder:text-outline disabled:opacity-60"
                       placeholder="Ex. Groupe Agroalimentaire, Labo R&D"
                       type="text"
                     />
@@ -606,7 +812,8 @@ function resetForm() {
                     <input
                       id="inv-email"
                       v-model="contactForm.email"
-                      class="w-full px-3.5 py-2.5 rounded-lg bg-surface-container-low text-on-surface font-body-sm text-body-sm focus:ring-2 focus:ring-secondary outline-none transition-all placeholder:text-outline"
+                      :disabled="submitting"
+                      class="w-full px-3.5 py-2.5 rounded-lg bg-surface-container-low text-on-surface font-body-sm text-body-sm focus:ring-2 focus:ring-secondary outline-none transition-all placeholder:text-outline disabled:opacity-60"
                       placeholder="contact@entreprise.ci"
                       required
                       type="email"
@@ -619,7 +826,8 @@ function resetForm() {
                     <input
                       id="inv-phone"
                       v-model="contactForm.phone"
-                      class="w-full px-3.5 py-2.5 rounded-lg bg-surface-container-low text-on-surface font-body-sm text-body-sm focus:ring-2 focus:ring-secondary outline-none transition-all placeholder:text-outline"
+                      :disabled="submitting"
+                      class="w-full px-3.5 py-2.5 rounded-lg bg-surface-container-low text-on-surface font-body-sm text-body-sm focus:ring-2 focus:ring-secondary outline-none transition-all placeholder:text-outline disabled:opacity-60"
                       placeholder="+225 07..."
                       type="tel"
                     />
@@ -633,7 +841,8 @@ function resetForm() {
                   <select
                     id="inv-subject"
                     v-model="contactForm.subject"
-                    class="w-full px-3.5 py-2.5 rounded-lg bg-surface-container-low text-on-surface font-body-sm text-body-sm focus:ring-2 focus:ring-secondary outline-none transition-all"
+                    :disabled="submitting"
+                    class="w-full px-3.5 py-2.5 rounded-lg bg-surface-container-low text-on-surface font-body-sm text-body-sm focus:ring-2 focus:ring-secondary outline-none transition-all disabled:opacity-60"
                     required
                   >
                     <option value="recrutement">Recrutement Contrôle Qualité / Laboratoire</option>
@@ -650,7 +859,8 @@ function resetForm() {
                   <textarea
                     id="inv-message"
                     v-model="contactForm.message"
-                    class="w-full px-3.5 py-2.5 rounded-lg bg-surface-container-low text-on-surface font-body-sm text-body-sm focus:ring-2 focus:ring-secondary outline-none transition-all placeholder:text-outline"
+                    :disabled="submitting"
+                    class="w-full px-3.5 py-2.5 rounded-lg bg-surface-container-low text-on-surface font-body-sm text-body-sm focus:ring-2 focus:ring-secondary outline-none transition-all placeholder:text-outline disabled:opacity-60"
                     placeholder="Détaillez votre proposition, mission ou question technique..."
                     required
                     rows="4"
@@ -658,7 +868,7 @@ function resetForm() {
                 </div>
 
                 <button
-                  class="w-full py-3 bg-secondary hover:bg-secondary-container hover:text-on-secondary-container text-on-secondary rounded-lg font-label-lg text-label-lg transition-all shadow-sm flex items-center justify-center gap-2 disabled:opacity-70"
+                  class="w-full py-3 bg-secondary hover:bg-secondary-container hover:text-on-secondary-container text-on-secondary rounded-lg font-label-lg text-label-lg transition-all shadow-sm flex items-center justify-center gap-2 disabled:opacity-70 disabled:cursor-not-allowed"
                   :disabled="submitting"
                   type="submit"
                 >
@@ -666,7 +876,7 @@ function resetForm() {
                     {{ submitting ? 'progress_activity' : 'send' }}
                   </span>
                   <span>
-                    {{ submitting ? 'Préparation en cours...' : 'Transmettre le message à Jean Yves' }}
+                    {{ submitting ? 'Enregistrement en cours...' : 'Transmettre le message à Jean Yves' }}
                   </span>
                 </button>
               </form>

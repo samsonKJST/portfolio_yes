@@ -1,34 +1,46 @@
 <script setup>
 import { computed, ref } from 'vue'
-import { labProtocols, skillBars, labInstruments, profileInfo } from '../data/portfolioData'
+import PortfolioStatusBanner from '../components/PortfolioStatusBanner.vue'
+import { usePortfolioData } from '../composables/usePortfolioData'
+
+const {
+  profile,
+  labProtocols,
+  skillBars,
+  labInstruments,
+  loading,
+  error,
+  refreshPortfolioData
+} = usePortfolioData()
 
 const activeFilter = ref('all')
 const selectedProtocol = ref(null)
 const exportNotice = ref(false)
 
 const filterButtons = computed(() => [
-  { key: 'all', label: `Tous (${labProtocols.length})` },
+  { key: 'all', label: `Tous (${labProtocols.value.length})` },
   {
     key: 'physico-chimie',
-    label: `Physico-Chimie (${labProtocols.filter((p) => p.category === 'physico-chimie').length})`
+    label: `Physico-Chimie (${labProtocols.value.filter((p) => p.category === 'physico-chimie').length})`
   },
   {
     key: 'microbio',
-    label: `Microbiologie & BPL (${labProtocols.filter((p) => p.category === 'microbio').length})`
+    label: `Microbiologie & BPL (${labProtocols.value.filter((p) => p.category === 'microbio').length})`
   },
   {
     key: 'sanitation',
-    label: `Sanitation CIP & Gaz (${labProtocols.filter((p) => p.category === 'sanitation').length})`
+    label: `Sanitation CIP & Gaz (${labProtocols.value.filter((p) => p.category === 'sanitation').length})`
   }
 ])
 
 const filteredProtocols = computed(() => {
-  if (activeFilter.value === 'all') return labProtocols
-  return labProtocols.filter((p) => p.category === activeFilter.value)
+  if (activeFilter.value === 'all') return labProtocols.value
+  return labProtocols.value.filter((p) => p.category === activeFilter.value)
 })
 
-const leftSkills = computed(() => skillBars.filter((s) => s.column === 1))
-const rightSkills = computed(() => skillBars.filter((s) => s.column === 2))
+const leftSkills = computed(() => skillBars.value.filter((s) => s.column_index === 1))
+const rightSkills = computed(() => skillBars.value.filter((s) => s.column_index === 2))
+const telemetry = computed(() => profile.value?.laboratory_telemetry || {})
 
 function triggerMethodExport() {
   exportNotice.value = true
@@ -41,16 +53,24 @@ function triggerMethodExport() {
 
 <template>
   <div class="flex flex-col w-full">
+    <PortfolioStatusBanner :loading="loading && !labProtocols.length && !skillBars.length" :error="error" @retry="refreshPortfolioData" />
+
     <!-- Top Calibrated Telemetry Banner -->
     <section class="max-w-7xl mx-auto px-margin-mobile md:px-margin pt-space-lg pb-space-md w-full">
       <div class="flex flex-wrap items-center justify-between gap-space-sm bg-surface-container-low p-space-md rounded-xl shadow-sm">
         <div class="flex flex-wrap items-center gap-space-sm">
-          <span class="inline-flex items-center gap-1.5 px-space-sm py-1 bg-secondary-container/40 text-on-secondary-container rounded font-label-sm text-label-sm uppercase tracking-wider font-semibold">
+          <span
+            v-if="telemetry.bannerLocation || profile?.current_site_badge"
+            class="inline-flex items-center gap-1.5 px-space-sm py-1 bg-secondary-container/40 text-on-secondary-container rounded font-label-sm text-label-sm uppercase tracking-wider font-semibold"
+          >
             <span class="w-2 h-2 rounded-full bg-secondary animate-ping"></span>
-            Solibra CI • Laboratoire Central Bouaflé
+            {{ telemetry.bannerLocation || profile?.current_site_badge }}
           </span>
-          <span class="hidden sm:inline font-code-metric text-code-metric text-on-surface-variant font-medium">
-            BPL • ISO 22000:2018 • HACCP Validé
+          <span
+            v-if="telemetry.bannerStandards || profile?.compliance_badge"
+            class="hidden sm:inline font-code-metric text-code-metric text-on-surface-variant font-medium"
+          >
+            {{ telemetry.bannerStandards || profile?.compliance_badge }}
           </span>
         </div>
         <div class="flex items-center gap-space-md font-code-metric text-code-metric text-secondary font-semibold">
@@ -58,9 +78,9 @@ function triggerMethodExport() {
             <span class="material-symbols-outlined text-[16px]">biotech</span>
             {{ labProtocols.length }} Protocoles Normalisés
           </span>
-          <span class="hidden md:flex items-center gap-1">
+          <span v-if="telemetry.bannerAlert" class="hidden md:flex items-center gap-1">
             <span class="material-symbols-outlined text-[16px]">verified</span>
-            0 Non-Conformité Critique Détectée
+            {{ telemetry.bannerAlert }}
           </span>
         </div>
       </div>
@@ -84,24 +104,32 @@ function triggerMethodExport() {
           </p>
         </div>
 
-        <div class="lg:col-span-4 bg-surface-container-lowest p-space-lg rounded-xl shadow-sm space-y-space-md border border-outline-variant/30">
+        <div
+          v-if="telemetry.conformityRate || telemetry.traceabilityValue || telemetry.precisionValue"
+          class="lg:col-span-4 bg-surface-container-lowest p-space-lg rounded-xl shadow-sm space-y-space-md border border-outline-variant/30"
+        >
           <div class="flex items-baseline justify-between">
             <span class="font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant">
               Conformité aux Barèmes
             </span>
-            <span class="font-code-metric text-code-metric text-secondary font-bold tabular-nums">99.8%</span>
+            <span class="font-code-metric text-code-metric text-secondary font-bold tabular-nums">
+              {{ telemetry.conformityRate }}
+            </span>
           </div>
           <div class="w-full bg-surface-container h-2 rounded-full overflow-hidden">
-            <div class="bg-secondary h-full rounded-full transition-all duration-700" style="width: 99.8%"></div>
+            <div
+              class="bg-secondary h-full rounded-full transition-all duration-700"
+              :style="{ width: `${telemetry.conformityPercent ?? 100}%` }"
+            ></div>
           </div>
           <div class="grid grid-cols-2 gap-space-sm pt-space-xs text-left tabular-nums">
-            <div class="p-space-xs bg-surface-container-low rounded">
-              <span class="block font-headline-sm text-headline-sm text-primary">100%</span>
-              <span class="font-label-sm text-label-sm text-on-surface-variant">Traçabilité BPL</span>
+            <div v-if="telemetry.traceabilityValue" class="p-space-xs bg-surface-container-low rounded">
+              <span class="block font-headline-sm text-headline-sm text-primary">{{ telemetry.traceabilityValue }}</span>
+              <span class="font-label-sm text-label-sm text-on-surface-variant">{{ telemetry.traceabilityLabel }}</span>
             </div>
-            <div class="p-space-xs bg-surface-container-low rounded">
-              <span class="block font-headline-sm text-headline-sm text-secondary">±0.01</span>
-              <span class="font-label-sm text-label-sm text-on-surface-variant">Précision pH / Dureté</span>
+            <div v-if="telemetry.precisionValue" class="p-space-xs bg-surface-container-low rounded">
+              <span class="block font-headline-sm text-headline-sm text-secondary">{{ telemetry.precisionValue }}</span>
+              <span class="font-label-sm text-label-sm text-on-surface-variant">{{ telemetry.precisionLabel }}</span>
             </div>
           </div>
         </div>
@@ -109,26 +137,39 @@ function triggerMethodExport() {
     </section>
 
     <!-- Visual Laboratory Atmosphere & Metrology Chart -->
-    <section class="max-w-7xl mx-auto px-margin-mobile md:px-margin pb-space-3xl w-full">
+    <section
+      v-if="telemetry.spotlightTitle || telemetry.metrics?.length"
+      class="max-w-7xl mx-auto px-margin-mobile md:px-margin pb-space-3xl w-full"
+    >
       <div class="grid grid-cols-1 md:grid-cols-12 gap-space-lg">
-        <div class="md:col-span-4 relative rounded-xl overflow-hidden shadow-md group min-h-[300px] flex flex-col justify-end p-space-lg bg-primary">
+        <div
+          v-if="telemetry.spotlightTitle"
+          class="md:col-span-4 relative rounded-xl overflow-hidden shadow-md group min-h-[300px] flex flex-col justify-end p-space-lg bg-primary"
+        >
           <div
+            v-if="telemetry.spotlightImageUrl"
             class="absolute inset-0 bg-cover bg-center mix-blend-overlay opacity-60 group-hover:scale-105 transition-transform duration-700"
-            style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuBy-Bs3U3xASP5SVbUoAMJDWv8R9XZHeR84iVqYGCPrMBItxGk7lQOVP3zrfRxBTzPeFBPFNuUIDMHHkGdCSpt-9DYcGGjumUgM6gWyRDt5zc2pLKzBkrYGWTlLYKJ53Szn6auyCsAbrdE8skPuISfUE4qLT-tJ2bB1sBr14FXAo97DXR6eJYIe6adk-9_BIFnTTMDUUAMpjRYpDWmnPNFzqWAtiOVr3yDzAOdF4Vg')"
+            :style="{ backgroundImage: `url('${telemetry.spotlightImageUrl}')` }"
           ></div>
           <div class="relative z-10 space-y-2">
-            <span class="px-2.5 py-1 bg-secondary text-on-secondary font-label-sm text-label-sm rounded uppercase tracking-wider font-semibold">
-              Poste Analytique Solibra
+            <span
+              v-if="telemetry.spotlightBadge"
+              class="px-2.5 py-1 bg-secondary text-on-secondary font-label-sm text-label-sm rounded uppercase tracking-wider font-semibold"
+            >
+              {{ telemetry.spotlightBadge }}
             </span>
-            <h2 class="font-headline-sm text-headline-sm text-on-primary">Contrôle Brasserie &amp; Sodas</h2>
-            <p class="font-body-sm text-body-sm text-surface-container-highest">
-              Surveillance continue des lignes de conditionnement, tests de carbonatation (CO₂/O₂) et régularité
-              organoleptique.
+            <h2 class="font-headline-sm text-headline-sm text-on-primary">{{ telemetry.spotlightTitle }}</h2>
+            <p v-if="telemetry.spotlightDescription" class="font-body-sm text-body-sm text-surface-container-highest">
+              {{ telemetry.spotlightDescription }}
             </p>
           </div>
         </div>
 
-        <div class="md:col-span-8 bg-surface-container-lowest p-space-lg md:p-space-xl rounded-xl shadow-sm flex flex-col justify-between border border-outline-variant/30">
+        <div
+          v-if="telemetry.metrics?.length"
+          class="bg-surface-container-lowest p-space-lg md:p-space-xl rounded-xl shadow-sm flex flex-col justify-between border border-outline-variant/30"
+          :class="telemetry.spotlightTitle ? 'md:col-span-8' : 'md:col-span-12'"
+        >
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-space-sm pb-space-md">
             <div>
               <span class="font-label-sm text-label-sm uppercase tracking-wider text-secondary font-bold">
@@ -144,10 +185,12 @@ function triggerMethodExport() {
             </span>
           </div>
 
-          <div class="w-full bg-surface-container-low/60 p-space-md rounded-xl">
+          <div v-if="telemetry.chartLots?.length" class="w-full bg-surface-container-low/60 p-space-md rounded-xl">
             <div class="flex items-center justify-between mb-2 text-on-surface-variant font-label-sm text-label-sm">
-              <span>Stabilité des Échantillons CIP &amp; Dureté TH (7 derniers lots)</span>
-              <span class="font-code-metric text-code-metric text-primary tabular-nums">Incertitude ≤ 0.04%</span>
+              <span>{{ telemetry.chartTitle }}</span>
+              <span v-if="telemetry.uncertaintyLabel" class="font-code-metric text-code-metric text-primary tabular-nums">
+                {{ telemetry.uncertaintyLabel }}
+              </span>
             </div>
             <svg class="w-full h-32 overflow-visible" preserveAspectRatio="none" viewBox="0 0 600 120">
               <line class="text-on-surface" stroke="currentColor" stroke-dasharray="4 4" stroke-opacity="0.08" x1="0" x2="600" y1="20" y2="20" />
@@ -161,36 +204,21 @@ function triggerMethodExport() {
               <circle cx="600" cy="35" fill="#000922" r="5" stroke="#86f2e4" stroke-width="2" />
             </svg>
             <div class="flex justify-between text-on-surface-variant font-code-metric text-[11px] mt-2 overflow-x-auto gap-2">
-              <span>Lot BR-0941</span>
-              <span>Lot BR-0942</span>
-              <span>Lot BR-0943</span>
-              <span>Lot SD-1088</span>
-              <span>Lot CIP-402</span>
-              <span>Lot EAU-901</span>
-              <span class="text-secondary font-bold">Lot VAL-ACTIF</span>
+              <span
+                v-for="(lot, lIdx) in telemetry.chartLots"
+                :key="lot"
+                :class="lIdx === telemetry.chartLots.length - 1 ? 'text-secondary font-bold' : ''"
+              >
+                {{ lot }}
+              </span>
             </div>
           </div>
 
           <div class="grid grid-cols-2 md:grid-cols-4 gap-space-sm mt-space-md tabular-nums">
-            <div class="p-space-sm bg-surface-container rounded">
-              <span class="block font-label-sm text-label-sm text-on-surface-variant">Dureté TH</span>
-              <span class="font-headline-sm text-headline-sm text-primary">12.4 °f</span>
-              <span class="block font-label-sm text-label-sm text-secondary">Conforme Adoucie</span>
-            </div>
-            <div class="p-space-sm bg-surface-container rounded">
-              <span class="block font-label-sm text-label-sm text-on-surface-variant">NaOH (CIP)</span>
-              <span class="font-headline-sm text-headline-sm text-primary">2.15 %</span>
-              <span class="block font-label-sm text-label-sm text-secondary">Cible [2.0 - 2.2]</span>
-            </div>
-            <div class="p-space-sm bg-surface-container rounded">
-              <span class="block font-label-sm text-label-sm text-on-surface-variant">CO₂ Dissous</span>
-              <span class="font-headline-sm text-headline-sm text-primary">5.82 g/L</span>
-              <span class="block font-label-sm text-label-sm text-secondary">Pression optimale</span>
-            </div>
-            <div class="p-space-sm bg-surface-container rounded">
-              <span class="block font-label-sm text-label-sm text-on-surface-variant">O₂ Résiduel</span>
-              <span class="font-headline-sm text-headline-sm text-primary">&lt; 35 ppb</span>
-              <span class="block font-label-sm text-label-sm text-secondary">Anti-oxydation OK</span>
+            <div v-for="m in telemetry.metrics" :key="m.label" class="p-space-sm bg-surface-container rounded">
+              <span class="block font-label-sm text-label-sm text-on-surface-variant">{{ m.label }}</span>
+              <span class="font-headline-sm text-headline-sm text-primary">{{ m.value }}</span>
+              <span class="block font-label-sm text-label-sm text-secondary">{{ m.status }}</span>
             </div>
           </div>
         </div>
@@ -228,7 +256,11 @@ function triggerMethodExport() {
 
     <!-- Protocol Cards Grid -->
     <section class="max-w-7xl mx-auto px-margin-mobile md:px-margin pb-space-3xl w-full">
-      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-space-lg">
+      <div v-if="loading && !labProtocols.length" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-space-lg">
+        <div v-for="n in 3" :key="n" class="h-72 rounded-xl bg-surface-container-lowest animate-pulse border border-outline-variant/20"></div>
+      </div>
+
+      <div v-else-if="filteredProtocols.length" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-space-lg">
         <div
           v-for="protocol in filteredProtocols"
           :key="protocol.id"
@@ -237,21 +269,24 @@ function triggerMethodExport() {
           <div class="space-y-space-md">
             <div class="flex items-center justify-between">
               <span class="font-code-metric text-code-metric text-secondary font-bold">{{ protocol.code }}</span>
-              <span class="px-2 py-0.5 rounded font-label-sm text-label-sm bg-surface-container text-on-primary-container">
+              <span
+                v-if="protocol.badge"
+                class="px-2 py-0.5 rounded font-label-sm text-label-sm bg-surface-container text-on-primary-container"
+              >
                 {{ protocol.badge }}
               </span>
             </div>
             <div>
               <h3 class="font-headline-sm text-headline-sm text-primary">{{ protocol.title }}</h3>
-              <p class="font-body-sm text-body-sm text-on-surface-variant mt-1">{{ protocol.shortDesc }}</p>
+              <p class="font-body-sm text-body-sm text-on-surface-variant mt-1">{{ protocol.description }}</p>
             </div>
-            <div class="space-y-2 pt-space-xs font-body-sm text-body-sm">
+            <div v-if="protocol.metadata?.rows?.length" class="space-y-2 pt-space-xs font-body-sm text-body-sm">
               <div
-                v-for="row in protocol.rows"
+                v-for="row in protocol.metadata.rows"
                 :key="row.label"
                 class="flex items-start gap-2 bg-surface-container-low p-2 rounded"
               >
-                <span class="material-symbols-outlined text-[18px] text-secondary shrink-0">{{ row.icon }}</span>
+                <span class="material-symbols-outlined text-[18px] text-secondary shrink-0">{{ row.icon || 'science' }}</span>
                 <div>
                   <strong class="text-primary font-semibold">{{ row.label }}</strong> {{ row.value }}
                 </div>
@@ -262,7 +297,7 @@ function triggerMethodExport() {
           <div class="mt-space-lg pt-space-sm flex items-center justify-between text-on-surface-variant font-label-sm text-label-sm border-t border-surface-container">
             <span class="flex items-center gap-1 text-secondary font-semibold">
               <span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>
-              {{ protocol.footerTag }}
+              {{ protocol.footer_tag || protocol.category }}
             </span>
             <button
               type="button"
@@ -274,6 +309,13 @@ function triggerMethodExport() {
             </button>
           </div>
         </div>
+      </div>
+
+      <div
+        v-else
+        class="bg-surface-container-lowest rounded-xl p-space-xl text-center border border-outline-variant/30 text-on-surface-variant font-body-md"
+      >
+        Aucun protocole de laboratoire publié dans cette catégorie pour le moment.
       </div>
     </section>
 
@@ -288,42 +330,54 @@ function triggerMethodExport() {
             <h2 class="font-headline-lg text-headline-lg text-primary">Spectre Technique Maîtrisé en Usine</h2>
           </div>
           <p class="text-on-surface-variant font-body-sm text-body-sm max-w-md">
-            Chaque barre quantifie le volume d'essais conduits avec succès en usine (Solibra, Ballo Ivoire Food) et la
-            maîtrise autonome sans supervision requise.
+            Chaque barre quantifie le volume d'essais conduits avec succès en usine et la maîtrise autonome sans
+            supervision requise.
           </p>
         </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-space-xl">
+        <div v-if="skillBars.length" class="grid grid-cols-1 md:grid-cols-2 gap-space-xl">
           <div class="space-y-space-lg">
-            <div v-for="skill in leftSkills" :key="skill.title" class="space-y-1">
+            <div v-for="skill in leftSkills" :key="skill.id" class="space-y-1">
               <div class="flex justify-between gap-2 font-label-md text-label-md">
                 <span class="text-primary font-semibold">{{ skill.title }}</span>
                 <span class="text-secondary font-code-metric text-code-metric font-bold shrink-0 tabular-nums">
-                  {{ skill.level }}
+                  {{ skill.level_label }}
                 </span>
               </div>
               <div class="w-full bg-surface-container h-2.5 rounded-full overflow-hidden">
-                <div class="h-full rounded-full transition-all duration-1000" :class="skill.barColor" :style="{ width: `${skill.percent}%` }"></div>
+                <div
+                  class="h-full rounded-full transition-all duration-1000"
+                  :class="skill.bar_color || 'bg-primary'"
+                  :style="{ width: `${skill.percent ?? 0}%` }"
+                ></div>
               </div>
-              <span class="block text-on-surface-variant font-body-sm text-[12px]">{{ skill.details }}</span>
+              <span class="block text-on-surface-variant font-body-sm text-[12px]">{{ skill.description }}</span>
             </div>
           </div>
 
           <div class="space-y-space-lg">
-            <div v-for="skill in rightSkills" :key="skill.title" class="space-y-1">
+            <div v-for="skill in rightSkills" :key="skill.id" class="space-y-1">
               <div class="flex justify-between gap-2 font-label-md text-label-md">
                 <span class="text-primary font-semibold">{{ skill.title }}</span>
                 <span class="text-secondary font-code-metric text-code-metric font-bold shrink-0 tabular-nums">
-                  {{ skill.level }}
+                  {{ skill.level_label }}
                 </span>
               </div>
               <div class="w-full bg-surface-container h-2.5 rounded-full overflow-hidden">
-                <div class="h-full rounded-full transition-all duration-1000" :class="skill.barColor" :style="{ width: `${skill.percent}%` }"></div>
+                <div
+                  class="h-full rounded-full transition-all duration-1000"
+                  :class="skill.bar_color || 'bg-secondary'"
+                  :style="{ width: `${skill.percent ?? 0}%` }"
+                ></div>
               </div>
-              <span class="block text-on-surface-variant font-body-sm text-[12px]">{{ skill.details }}</span>
+              <span class="block text-on-surface-variant font-body-sm text-[12px]">{{ skill.description }}</span>
             </div>
           </div>
         </div>
+
+        <p v-else class="font-body-sm text-body-sm text-on-surface-variant text-center py-space-md">
+          Aucune compétence technique publiée pour le moment.
+        </p>
       </div>
     </section>
 
@@ -339,27 +393,38 @@ function triggerMethodExport() {
         </h2>
       </div>
 
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-space-lg">
+      <div v-if="labInstruments.length" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-space-lg">
         <div
           v-for="inst in labInstruments"
-          :key="inst.title"
+          :key="inst.id"
           class="bg-surface-container-lowest rounded-xl p-space-md shadow-sm hover:shadow-md transition-all flex flex-col justify-between border border-outline-variant/30"
         >
           <div>
-            <div class="w-full h-44 rounded-lg overflow-hidden relative mb-space-md bg-surface-container">
-              <img :src="inst.imageUrl" :alt="inst.title" class="w-full h-full object-cover" />
-              <span class="absolute top-2 right-2 px-2 py-0.5 bg-primary text-on-primary font-code-metric text-[11px] rounded">
+            <div class="w-full h-44 rounded-lg overflow-hidden relative mb-space-md bg-surface-container flex items-center justify-center">
+              <img v-if="inst.image_url" :src="inst.image_url" :alt="inst.title" class="w-full h-full object-cover" />
+              <span v-else class="material-symbols-outlined text-[42px] text-outline">{{ inst.icon || 'biotech' }}</span>
+              <span
+                v-if="inst.badge"
+                class="absolute top-2 right-2 px-2 py-0.5 bg-primary text-on-primary font-code-metric text-[11px] rounded"
+              >
                 {{ inst.badge }}
               </span>
             </div>
             <h3 class="font-headline-sm text-headline-sm text-primary">{{ inst.title }}</h3>
             <p class="font-body-sm text-body-sm text-on-surface-variant mt-1">{{ inst.description }}</p>
           </div>
-          <div class="mt-space-md pt-space-xs text-secondary font-label-sm text-label-sm font-semibold flex items-center gap-1">
+          <div v-if="inst.status_label" class="mt-space-md pt-space-xs text-secondary font-label-sm text-label-sm font-semibold flex items-center gap-1">
             <span class="material-symbols-outlined text-[16px]">check_circle</span>
-            <span>{{ inst.status }}</span>
+            <span>{{ inst.status_label }}</span>
           </div>
         </div>
+      </div>
+
+      <div
+        v-else
+        class="bg-surface-container-lowest rounded-xl p-space-xl text-center border border-outline-variant/30 text-on-surface-variant font-body-sm"
+      >
+        Aucun instrument de laboratoire publié pour le moment.
       </div>
     </section>
 
@@ -399,8 +464,9 @@ function triggerMethodExport() {
 
           <div class="lg:col-span-4 flex flex-col gap-space-sm">
             <a
+              v-if="profile?.email"
               class="w-full text-center py-3.5 px-space-lg bg-secondary text-on-secondary rounded-lg font-label-lg text-label-lg font-semibold hover:bg-secondary/90 transition-all shadow-md"
-              :href="`mailto:${profileInfo.email}?subject=Demande%20d%27expertise%20Laboratoire%20Qualité`"
+              :href="`mailto:${profile.email}?subject=Demande%20d%27expertise%20Laboratoire%20Qualit%C3%A9`"
             >
               Solliciter cette expertise
             </a>
@@ -413,7 +479,7 @@ function triggerMethodExport() {
               <span>Imprimer / Exporter les Fiches (PDF)</span>
             </button>
             <p v-if="exportNotice" class="font-code-metric text-code-metric text-secondary-fixed text-center">
-              Fenêtre d'impression PDF ouverte pour les 12 fiches BPL.
+              Fenêtre d'impression PDF ouverte pour les {{ labProtocols.length }} fiches BPL.
             </p>
           </div>
         </div>
@@ -440,7 +506,10 @@ function triggerMethodExport() {
 
           <div class="space-y-space-md pr-6">
             <div class="flex items-center gap-2">
-              <span class="px-2 py-0.5 bg-surface-container font-code-metric text-code-metric text-secondary font-bold rounded">
+              <span
+                v-if="selectedProtocol.code"
+                class="px-2 py-0.5 bg-surface-container font-code-metric text-code-metric text-secondary font-bold rounded"
+              >
                 {{ selectedProtocol.code }}
               </span>
               <span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">
@@ -448,18 +517,20 @@ function triggerMethodExport() {
               </span>
             </div>
 
-            <h3 class="font-headline-sm text-headline-sm text-primary">{{ selectedProtocol.modalTitle }}</h3>
+            <h3 class="font-headline-sm text-headline-sm text-primary">
+              {{ selectedProtocol.metadata?.modalTitle || selectedProtocol.title }}
+            </h3>
 
-            <div class="bg-surface-container-low p-space-md rounded-lg">
+            <div v-if="selectedProtocol.metadata?.objective" class="bg-surface-container-low p-space-md rounded-lg">
               <strong class="block font-label-md text-label-md text-primary mb-1">Objectif Industriel :</strong>
-              <p class="font-body-sm text-body-sm text-on-surface-variant">{{ selectedProtocol.objective }}</p>
+              <p class="font-body-sm text-body-sm text-on-surface-variant">{{ selectedProtocol.metadata.objective }}</p>
             </div>
 
-            <div class="space-y-2">
+            <div v-if="selectedProtocol.metadata?.steps?.length" class="space-y-2">
               <h4 class="font-label-lg text-label-lg text-primary font-semibold">Mode Opératoire Chronologique :</h4>
               <ul class="space-y-2.5">
                 <li
-                  v-for="(step, idx) in selectedProtocol.steps"
+                  v-for="(step, idx) in selectedProtocol.metadata.steps"
                   :key="idx"
                   class="flex items-start gap-2.5"
                 >
@@ -473,17 +544,20 @@ function triggerMethodExport() {
               </ul>
             </div>
 
-            <div class="bg-surface-container p-space-md rounded-lg flex items-start gap-2.5 text-on-surface">
+            <div
+              v-if="selectedProtocol.metadata?.safety"
+              class="bg-surface-container p-space-md rounded-lg flex items-start gap-2.5 text-on-surface"
+            >
               <span class="material-symbols-outlined text-secondary text-[20px] shrink-0">shield</span>
               <div class="font-body-sm text-body-sm">
                 <strong class="font-semibold text-primary">Consignes de Sécurité &amp; BPL :</strong>
-                {{ selectedProtocol.safety }}
+                {{ selectedProtocol.metadata.safety }}
               </div>
             </div>
           </div>
 
           <div class="mt-space-xl pt-space-md border-t border-surface-container flex items-center justify-between gap-4">
-            <span class="font-code-metric text-code-metric text-secondary">Document certifié Solibra / BPL</span>
+            <span class="font-code-metric text-code-metric text-secondary">Document certifié BPL</span>
             <button
               type="button"
               class="px-space-lg py-2 bg-primary hover:bg-primary-container text-on-primary rounded-lg font-label-md text-label-md font-semibold transition-colors"

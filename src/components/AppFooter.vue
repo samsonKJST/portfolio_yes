@@ -1,5 +1,13 @@
 <script setup>
-import { profileInfo } from '../data/portfolioData'
+import { computed } from 'vue'
+import { usePortfolioData } from '../composables/usePortfolioData'
+
+const { profile } = usePortfolioData()
+
+const phoneHref = computed(() => {
+  if (!profile.value?.phone_primary) return ''
+  return `tel:${profile.value.phone_primary.replace(/[^\d+]/g, '')}`
+})
 </script>
 
 <template>
@@ -11,19 +19,19 @@ import { profileInfo } from '../data/portfolioData'
             <div
               class="w-8 h-8 rounded-lg bg-primary flex items-center justify-center text-on-primary font-headline-sm text-headline-sm"
             >
-              {{ profileInfo.initials }}
+              {{ profile?.initials || '—' }}
             </div>
-            <span class="font-headline-sm text-headline-sm text-primary">{{ profileInfo.fullName }}</span>
+            <span class="font-headline-sm text-headline-sm text-primary">
+              {{ profile?.full_name || 'Profil non publié' }}
+            </span>
           </div>
-          <p class="font-body-sm text-body-sm text-on-surface-variant max-w-md">
-            Technologue de Laboratoire et Spécialiste Contrôle Qualité Agroalimentaire (Solibra, Ballo Ivoire Food).
-            Passionné par l'intersection entre rigueur biochimique, modélisation digitale, design analytique et trading
-            quantitatif.
+          <p v-if="profile?.footer_bio || profile?.bio" class="font-body-sm text-body-sm text-on-surface-variant max-w-md">
+            {{ profile.footer_bio || profile.bio }}
           </p>
-          <div class="flex items-center gap-2">
+          <div v-if="profile?.availability_label" class="flex items-center gap-2">
             <span class="w-2.5 h-2.5 rounded-full bg-secondary animate-pulse"></span>
             <span class="font-label-sm text-label-sm text-secondary font-semibold uppercase tracking-wider">
-              Disponible pour missions &amp; consultations R&amp;D
+              {{ profile.availability_label }}
             </span>
           </div>
         </div>
@@ -38,7 +46,7 @@ import { profileInfo } from '../data/portfolioData'
             </li>
             <li>
               <RouterLink class="hover:text-secondary transition-colors" to="/parcours-experiences">
-                Parcours Solibra &amp; Ballo Food
+                Parcours &amp; Expériences
               </RouterLink>
             </li>
             <li>
@@ -63,28 +71,31 @@ import { profileInfo } from '../data/portfolioData'
           <h4 class="font-label-lg text-label-lg uppercase tracking-wider text-primary">
             Coordonnées Professionnelles
           </h4>
-          <div class="space-y-3 font-body-sm text-body-sm text-on-surface-variant">
-            <div class="flex items-start gap-2.5">
+          <div v-if="profile" class="space-y-3 font-body-sm text-body-sm text-on-surface-variant">
+            <div v-if="profile.location" class="flex items-start gap-2.5">
               <span class="material-symbols-outlined text-[20px] text-secondary shrink-0">location_on</span>
-              <span>{{ profileInfo.location }}</span>
+              <span>{{ profile.location }}</span>
             </div>
-            <div class="flex items-center gap-2.5">
+            <div v-if="profile.phone_primary" class="flex items-center gap-2.5">
               <span class="material-symbols-outlined text-[20px] text-secondary shrink-0">call</span>
-              <a class="hover:text-secondary transition-colors" href="tel:+2250503392042">
-                {{ profileInfo.phonePrimary }}
+              <a class="hover:text-secondary transition-colors" :href="phoneHref">
+                {{ profile.phone_primary }}
               </a>
             </div>
-            <div class="flex items-center gap-2.5">
+            <div v-if="profile.email" class="flex items-center gap-2.5">
               <span class="material-symbols-outlined text-[20px] text-secondary shrink-0">mail</span>
-              <a class="hover:text-secondary transition-colors" :href="`mailto:${profileInfo.email}`">
-                {{ profileInfo.email }}
+              <a class="hover:text-secondary transition-colors" :href="`mailto:${profile.email}`">
+                {{ profile.email }}
               </a>
             </div>
-            <div class="flex items-center gap-2.5">
+            <div v-if="profile.compliance_badge" class="flex items-center gap-2.5">
               <span class="material-symbols-outlined text-[20px] text-secondary shrink-0">verified_user</span>
-              <span>Conformité ISO 22000 &amp; Hygiène QHSE</span>
+              <span>{{ profile.compliance_badge }}</span>
             </div>
           </div>
+          <p v-else class="font-body-sm text-body-sm text-on-surface-variant">
+            Aucune coordonnée publiée pour le moment.
+          </p>
         </div>
       </div>
 
@@ -92,7 +103,7 @@ import { profileInfo } from '../data/portfolioData'
         class="pt-space-xl mt-space-xl border-t border-outline-variant/30 flex flex-col sm:flex-row items-center justify-between gap-space-md text-on-surface-variant"
       >
         <span class="font-label-sm text-label-sm">
-          © 2026 {{ profileInfo.fullName }}. Tous droits réservés.
+          © {{ new Date().getFullYear() }} {{ profile?.full_name || 'Portfolio' }}. Tous droits réservés.
         </span>
         <div class="flex items-center gap-space-lg font-label-sm text-label-sm">
           <span class="font-code-metric text-code-metric text-outline">CALIBRATED PRECISION UI</span>
