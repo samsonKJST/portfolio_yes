@@ -1,39 +1,57 @@
 <script setup>
-import { ref } from 'vue'
-import { profileInfo, academicBackground } from '../data/portfolioData'
+import { computed, ref, watchEffect } from 'vue'
+import PortfolioStatusBanner from '../components/PortfolioStatusBanner.vue'
+import { usePortfolioData } from '../composables/usePortfolioData'
+import { normalizeMissionItem } from '../utils/portfolioHelpers'
 
-const activeAnchor = ref('exp-solibra')
+const {
+  profile,
+  experiences,
+  educations,
+  domainSkills,
+  projects,
+  loading,
+  error,
+  refreshPortfolioData
+} = usePortfolioData()
 
-const timelineAnchors = [
-  {
-    id: 'exp-solibra',
-    company: 'Solibra CI · Bouaflé',
-    role: 'Technologue de Laboratoire',
-    period: 'Juil. 2026 – En cours',
-    activeDot: true
-  },
-  {
-    id: 'exp-ballo',
-    company: 'Ballo Ivoire Food · Riviera',
-    role: 'Superviseur Prod. & Qualité',
-    period: 'Oct. 2025 – Juil. 2026',
-    activeDot: false
-  },
-  {
-    id: 'exp-neti',
-    company: 'NETI · Transformation',
-    role: 'Stagiaire R&D Banane Plantain',
-    period: 'Août 2024 – Avr. 2025',
-    activeDot: false
-  },
-  {
-    id: 'section-formation',
-    company: 'Formation Académique',
-    role: 'BTS IACC · Bac F7 Biochimie',
-    period: '2013 – 2024',
-    academic: true
+const activeAnchor = ref('')
+
+const timelineAnchors = computed(() => {
+  const items = experiences.value.map((exp) => ({
+    id: exp.slug,
+    company: exp.company_short || exp.company,
+    role: exp.role,
+    period: exp.period_label,
+    activeDot: exp.is_current,
+    academic: false
+  }))
+
+  if (educations.value.length > 0) {
+    const years = educations.value
+      .flatMap((e) => [e.start_year, e.end_year])
+      .filter((y) => typeof y === 'number')
+    const periodSpan =
+      years.length >= 2 ? `${Math.min(...years)} – ${Math.max(...years)}` : educations.value[0]?.period_label || ''
+
+    items.push({
+      id: 'section-formation',
+      company: 'Formation Académique',
+      role: educations.value.slice(0, 2).map((e) => e.degree_title).join(' · '),
+      period: periodSpan,
+      activeDot: false,
+      academic: true
+    })
   }
-]
+
+  return items
+})
+
+watchEffect(() => {
+  if (!activeAnchor.value && timelineAnchors.value.length > 0) {
+    activeAnchor.value = timelineAnchors.value[0].id
+  }
+})
 
 function scrollToSection(id) {
   activeAnchor.value = id
@@ -43,10 +61,26 @@ function scrollToSection(id) {
     window.scrollTo({ top, behavior: 'smooth' })
   }
 }
+
+function getCombinedSkills(exp) {
+  const names = new Set(exp.applied_skills || [])
+  for (const s of exp.relational_skills || []) {
+    if (s?.title) names.add(s.title)
+  }
+  return Array.from(names)
+}
+
+function getLinkedProjects(expId) {
+  return projects.value.filter((p) => p.experience_id === expId)
+}
+
+const telemetry = computed(() => profile.value?.laboratory_telemetry || {})
 </script>
 
 <template>
   <div class="flex flex-col w-full">
+    <PortfolioStatusBanner :loading="loading && !experiences.length && !educations.length" :error="error" @retry="refreshPortfolioData" />
+
     <!-- Interactive Sub-navigation / Executive Header -->
     <section class="w-full bg-surface-container-lowest shadow-sm">
       <div
@@ -71,15 +105,24 @@ function scrollToSection(id) {
         <div class="flex items-center gap-space-sm overflow-x-auto pb-1 md:pb-0">
           <div class="px-space-md py-2 rounded-xl bg-surface-container-low flex flex-col items-start min-w-[110px]">
             <span class="font-code-metric text-code-metric text-outline uppercase">Missions</span>
-            <span class="font-display-md text-headline-sm text-primary font-bold">3 Pôles</span>
+            <span class="font-display-md text-headline-sm text-primary font-bold tabular-nums">
+              {{ experiences.length }} {{ experiences.length > 1 ? 'Pôles' : 'Pôle' }}
+            </span>
           </div>
-          <div class="px-space-md py-2 rounded-xl bg-surface-container-low flex flex-col items-start min-w-[110px]">
+          <div
+            v-if="telemetry.conformityRate"
+            class="px-space-md py-2 rounded-xl bg-surface-container-low flex flex-col items-start min-w-[110px]"
+          >
             <span class="font-code-metric text-code-metric text-outline uppercase">Conformité</span>
-            <span class="font-display-md text-headline-sm text-secondary font-bold tabular-nums">99.8%</span>
+            <span class="font-display-md text-headline-sm text-secondary font-bold tabular-nums">
+              {{ telemetry.conformityRate }}
+            </span>
           </div>
           <div class="px-space-md py-2 rounded-xl bg-surface-container-low flex flex-col items-start min-w-[110px]">
-            <span class="font-code-metric text-code-metric text-outline uppercase">Filière</span>
-            <span class="font-display-md text-headline-sm text-primary font-bold">IACC / F7</span>
+            <span class="font-code-metric text-code-metric text-outline uppercase">Diplômes</span>
+            <span class="font-display-md text-headline-sm text-primary font-bold tabular-nums">
+              {{ educations.length }}
+            </span>
           </div>
         </div>
       </div>
@@ -100,17 +143,13 @@ function scrollToSection(id) {
               </span>
             </div>
 
-            <nav class="space-y-2" aria-label="Repères chronologiques">
+            <nav v-if="timelineAnchors.length" class="space-y-2" aria-label="Repères chronologiques">
               <button
                 v-for="item in timelineAnchors"
                 :key="item.id"
                 type="button"
                 class="w-full text-left group flex items-start gap-3 p-3 rounded-lg transition-all"
-                :class="
-                  activeAnchor === item.id
-                    ? 'bg-surface-container-high/60'
-                    : 'hover:bg-surface-container-low'
-                "
+                :class="activeAnchor === item.id ? 'bg-surface-container-high/60' : 'hover:bg-surface-container-low'"
                 @click="scrollToSection(item.id)"
               >
                 <span
@@ -123,34 +162,30 @@ function scrollToSection(id) {
                         : 'bg-outline-variant group-hover:bg-secondary'
                   "
                 ></span>
-                <div class="flex flex-col">
+                <div class="flex flex-col min-w-0">
                   <span class="font-headline-sm text-label-lg text-primary group-hover:text-secondary transition-colors">
                     {{ item.company }}
                   </span>
-                  <span class="font-body-sm text-body-sm text-on-surface-variant">{{ item.role }}</span>
+                  <span class="font-body-sm text-body-sm text-on-surface-variant truncate">{{ item.role }}</span>
                   <span class="font-code-metric text-label-sm text-outline tabular-nums">{{ item.period }}</span>
                 </div>
               </button>
             </nav>
+            <p v-else class="font-body-sm text-body-sm text-on-surface-variant">
+              Aucun repère chronologique publié.
+            </p>
 
-            <div class="pt-space-md space-y-2">
+            <div v-if="domainSkills.length" class="pt-space-md space-y-2">
               <span class="font-label-sm text-label-sm uppercase tracking-wider text-outline">
                 Domaines d'Intervention
               </span>
               <div class="flex flex-wrap gap-1.5">
                 <span
-                  v-for="domain in [
-                    'Microbiologie',
-                    'Dosage CO₂/O₂',
-                    'HACCP',
-                    'Traçabilité',
-                    'Brix & pH-métrie',
-                    'Hygiène CIP'
-                  ]"
-                  :key="domain"
+                  v-for="domain in domainSkills"
+                  :key="domain.id"
                   class="px-2 py-1 bg-surface-container text-on-surface-variant rounded font-code-metric text-label-sm"
                 >
-                  {{ domain }}
+                  {{ domain.title }}
                 </span>
               </div>
             </div>
@@ -163,7 +198,7 @@ function scrollToSection(id) {
             <div class="flex flex-col">
               <span class="font-headline-sm text-label-lg font-bold">Standard Industriel</span>
               <span class="font-body-sm text-label-sm text-inverse-primary/80">
-                Respect rigoureux des cahiers de charges Solibra &amp; ISO 22000.
+                {{ profile?.compliance_badge || 'Respect rigoureux des normes qualité & ISO 22000.' }}
               </span>
             </div>
           </div>
@@ -171,368 +206,172 @@ function scrollToSection(id) {
 
         <!-- Right Main Column -->
         <div class="lg:col-span-8 space-y-space-2xl">
-          <!-- EXPERIENCE 1: SOLIBRA CI -->
+          <!-- Loading placeholders -->
+          <div v-if="loading && !experiences.length" class="space-y-space-lg">
+            <div v-for="n in 2" :key="n" class="h-80 rounded-xl bg-surface-container-lowest animate-pulse border border-outline-variant/20"></div>
+          </div>
+
+          <!-- Empty experiences -->
+          <div
+            v-else-if="!experiences.length"
+            class="p-space-xl rounded-xl bg-surface-container-lowest border border-outline-variant/30 text-center text-on-surface-variant font-body-md"
+          >
+            Aucune expérience professionnelle publiée pour le moment.
+          </div>
+
+          <!-- Experiences List -->
           <article
-            id="exp-solibra"
+            v-for="exp in experiences"
+            :key="exp.id"
+            :id="exp.slug"
             class="p-space-lg md:p-space-xl rounded-xl bg-surface-container-lowest shadow-sm hover:shadow-md transition-all space-y-space-lg relative overflow-hidden border border-outline-variant/30"
           >
-            <div class="absolute -right-8 -top-8 w-32 h-32 bg-secondary-fixed/20 rounded-full blur-2xl pointer-events-none"></div>
+            <div
+              v-if="exp.is_current"
+              class="absolute -right-8 -top-8 w-32 h-32 bg-secondary-fixed/20 rounded-full blur-2xl pointer-events-none"
+            ></div>
+
             <div class="flex flex-wrap items-start justify-between gap-space-md">
               <div class="flex items-start gap-space-md">
-                <div class="w-16 h-16 rounded-xl overflow-hidden bg-surface-container shadow-sm shrink-0 flex items-center justify-center">
-                  <img alt="Solibra Qualité Logo" class="w-full h-full object-contain p-1" :src="profileInfo.solibraLogoUrl" />
+                <div class="w-16 h-16 rounded-xl overflow-hidden bg-surface-container shadow-sm shrink-0 flex items-center justify-center p-1">
+                  <img v-if="exp.logo_url" :alt="exp.company" class="w-full h-full object-contain" :src="exp.logo_url" />
+                  <span v-else class="material-symbols-outlined text-[36px] text-primary">{{ exp.icon || 'factory' }}</span>
                 </div>
                 <div class="flex flex-col">
                   <div class="flex items-center gap-2 flex-wrap">
-                    <h2 class="font-headline-md text-headline-md text-primary">Technologue de Laboratoire</h2>
-                    <span class="px-2.5 py-0.5 rounded-full bg-secondary-fixed/50 text-secondary font-label-md text-label-md font-semibold">
-                      Poste Actif
+                    <h2 class="font-headline-md text-headline-md text-primary">{{ exp.role }}</h2>
+                    <span
+                      v-if="exp.status_badge && exp.is_current"
+                      class="px-2.5 py-0.5 rounded-full bg-secondary-fixed/50 text-secondary font-label-md text-label-md font-semibold"
+                    >
+                      {{ exp.status_badge }}
                     </span>
                   </div>
                   <span class="font-headline-sm text-label-lg text-on-surface-variant font-medium">
-                    Solibra CI · CDD
+                    {{ exp.company }}<template v-if="exp.contract_type"> · {{ exp.contract_type }}</template>
                   </span>
                   <div class="flex items-center gap-2 mt-1 font-body-sm text-body-sm text-outline">
                     <span class="material-symbols-outlined text-[16px] text-secondary">calendar_today</span>
-                    <span>Juil. 2026 – Aujourd'hui</span>
-                    <span class="text-outline-variant">•</span>
-                    <span>5 mois</span>
+                    <span>{{ exp.period_label }}</span>
+                    <template v-if="exp.duration_label">
+                      <span class="text-outline-variant">•</span>
+                      <span>{{ exp.duration_label }}</span>
+                    </template>
                   </div>
-                  <div class="flex items-center gap-2 font-body-sm text-body-sm text-outline">
+                  <div v-if="exp.location" class="flex items-center gap-2 font-body-sm text-body-sm text-outline">
                     <span class="material-symbols-outlined text-[16px] text-secondary">location_on</span>
-                    <span>Bouaflé, Sassandra-Marahoué, Côte d'Ivoire · Sur site</span>
+                    <span>{{ exp.location }}</span>
                   </div>
                 </div>
               </div>
-              <div class="px-3 py-1.5 rounded-lg bg-surface-container-high text-primary font-code-metric text-label-sm font-semibold flex items-center gap-1.5 self-start">
+              <div
+                v-if="exp.ref_code"
+                class="px-3 py-1.5 rounded-lg bg-surface-container-high text-primary font-code-metric text-label-sm font-semibold flex items-center gap-1.5 self-start"
+              >
                 <span class="material-symbols-outlined text-[16px] text-secondary">verified</span>
-                <span>REF: SOL-BFL-LAB</span>
+                <span>{{ exp.ref_code }}</span>
               </div>
             </div>
 
-            <div class="space-y-space-sm">
+            <!-- Linked R&D Projects if any -->
+            <div v-if="getLinkedProjects(exp.id).length" class="grid grid-cols-1 md:grid-cols-2 gap-space-md">
+              <div
+                v-for="proj in getLinkedProjects(exp.id)"
+                :key="proj.id"
+                class="p-space-md rounded-xl bg-surface-container-low flex flex-col justify-between space-y-space-sm"
+              >
+                <div class="space-y-1">
+                  <span class="font-label-sm text-label-sm uppercase tracking-wider text-secondary font-semibold">
+                    {{ proj.pillar_label || 'Projet R&D Associé' }}
+                  </span>
+                  <h3 class="font-headline-sm text-headline-sm text-primary">{{ proj.title }}</h3>
+                  <p class="font-body-sm text-body-sm text-on-surface-variant">{{ proj.summary || proj.description }}</p>
+                </div>
+                <div v-if="proj.tags?.length" class="flex flex-wrap items-center gap-2 pt-2">
+                  <span
+                    v-for="t in proj.tags"
+                    :key="t"
+                    class="px-2 py-1 rounded bg-secondary-fixed/50 text-secondary font-code-metric text-label-sm"
+                  >
+                    {{ t }}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Media Gallery if any -->
+            <div v-if="exp.media_items?.length" class="grid grid-cols-1 md:grid-cols-2 gap-space-md">
+              <div
+                v-for="(media, mIdx) in exp.media_items"
+                :key="mIdx"
+                class="relative rounded-xl overflow-hidden bg-surface-container shadow-sm group"
+              >
+                <img
+                  :alt="media.alt || media.title || exp.company"
+                  class="w-full h-56 object-cover group-hover:scale-105 transition-transform duration-500"
+                  :src="media.url"
+                />
+                <div
+                  v-if="media.title || media.subtitle"
+                  class="absolute inset-0 bg-gradient-to-t from-primary/80 via-transparent to-transparent flex items-end p-space-md"
+                >
+                  <div class="text-on-primary">
+                    <span v-if="media.title" class="font-label-md text-label-md font-semibold text-secondary-fixed block">
+                      {{ media.title }}
+                    </span>
+                    <p v-if="media.subtitle" class="font-body-sm text-body-sm opacity-90">
+                      {{ media.subtitle }}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Missions -->
+            <div v-if="exp.summary || exp.missions?.length" class="space-y-space-sm">
               <span class="font-label-lg text-label-lg uppercase tracking-wider text-primary font-semibold flex items-center gap-2">
                 <span class="material-symbols-outlined text-[18px] text-secondary">science</span>
-                Missions Spécifiques &amp; Analyses Opérationnelles
+                {{ exp.missions_title || 'Missions Spécifiques & Analyses Opérationnelles' }}
               </span>
-              <p class="font-body-md text-body-md text-on-surface-variant">
-                Exécution des protocoles rigoureux de contrôle qualité sur la chaîne de production des boissons gazeuses
-                et brassicoles au sein du site industriel de Bouaflé :
+              <p v-if="exp.summary" class="font-body-md text-body-md text-on-surface-variant">
+                {{ exp.summary }}
               </p>
-              <ul class="space-y-2 font-body-md text-body-md text-on-surface-variant">
-                <li class="flex items-start gap-2.5">
+              <ul v-if="exp.missions?.length" class="space-y-2 font-body-md text-body-md text-on-surface-variant">
+                <li v-for="(mission, idx) in exp.missions" :key="idx" class="flex items-start gap-2.5">
                   <span class="material-symbols-outlined text-[18px] text-secondary mt-1 shrink-0">check_circle</span>
                   <span>
-                    <strong>Analyses physico-chimiques complètes :</strong> Mesure automatisée et manuelle du Brix,
-                    densité relative, turbidité, stabilité colloïdale et acidité titrable.
-                  </span>
-                </li>
-                <li class="flex items-start gap-2.5">
-                  <span class="material-symbols-outlined text-[18px] text-secondary mt-1 shrink-0">check_circle</span>
-                  <span>
-                    <strong>Contrôle des gaz dissous :</strong> Suivi spectrophotométrique et capteurs en ligne des taux
-                    de CO₂ et d'oxygène résiduel (O₂) pour garantir la fraîcheur et la conformité gustative.
-                  </span>
-                </li>
-                <li class="flex items-start gap-2.5">
-                  <span class="material-symbols-outlined text-[18px] text-secondary mt-1 shrink-0">check_circle</span>
-                  <span>
-                    <strong>Microbiologie de routine :</strong> Dénombrement sur milieux sélectifs des germes totaux,
-                    levures et moisissures ; validation stérile des soutireuses et rinseuses.
-                  </span>
-                </li>
-                <li class="flex items-start gap-2.5">
-                  <span class="material-symbols-outlined text-[18px] text-secondary mt-1 shrink-0">check_circle</span>
-                  <span>
-                    <strong>Surveillance métrologique :</strong> Étalonnage journalier des pH-mètres, réfractomètres et
-                    thermomètres certifiés.
+                    <strong v-if="normalizeMissionItem(mission).title" class="text-primary">
+                      {{ normalizeMissionItem(mission).title }} :
+                    </strong>
+                    {{ normalizeMissionItem(mission).description }}
                   </span>
                 </li>
               </ul>
             </div>
 
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-space-sm p-space-md rounded-xl bg-surface-container-low tabular-nums">
-              <div class="flex flex-col">
-                <span class="font-code-metric text-label-sm text-outline uppercase">Tolérance CO₂</span>
-                <span class="font-display-md text-headline-sm text-primary font-bold">±0.05 vol</span>
-              </div>
-              <div class="flex flex-col">
-                <span class="font-code-metric text-label-sm text-outline uppercase">O₂ Résiduel</span>
-                <span class="font-display-md text-headline-sm text-secondary font-bold">&lt; 30 ppb</span>
-              </div>
-              <div class="flex flex-col">
-                <span class="font-code-metric text-label-sm text-outline uppercase">Prélèvements/J</span>
-                <span class="font-display-md text-headline-sm text-primary font-bold">45+ Éch.</span>
-              </div>
-              <div class="flex flex-col">
-                <span class="font-code-metric text-label-sm text-outline uppercase">Norme Audit</span>
-                <span class="font-display-md text-headline-sm text-primary font-bold">FSSC 22000</span>
+            <!-- KPIs Grid -->
+            <div
+              v-if="exp.kpis?.length"
+              class="grid grid-cols-2 sm:grid-cols-4 gap-space-sm p-space-md rounded-xl bg-surface-container-low tabular-nums"
+            >
+              <div v-for="(kpi, kIdx) in exp.kpis" :key="kIdx" class="flex flex-col">
+                <span class="font-code-metric text-label-sm text-outline uppercase">{{ kpi.label }}</span>
+                <span
+                  class="font-display-md text-headline-sm font-bold"
+                  :class="kpi.highlight ? 'text-secondary' : 'text-primary'"
+                >
+                  {{ kpi.value }}
+                </span>
               </div>
             </div>
 
-            <div class="flex items-center gap-2 flex-wrap pt-2">
+            <!-- Applied Skills Tags -->
+            <div v-if="getCombinedSkills(exp).length" class="flex items-center gap-2 flex-wrap pt-2">
               <span class="font-label-sm text-label-sm text-outline font-semibold uppercase tracking-wider">
                 Compétences appliquées :
               </span>
               <span
-                v-for="tag in ['Analyses de laboratoire', 'Dosage CO₂ / O₂', 'Spectrophotométrie', 'Hygiène Agro']"
-                :key="tag"
-                class="px-2.5 py-1 rounded bg-surface-container text-primary font-code-metric text-label-sm font-medium"
-              >
-                {{ tag }}
-              </span>
-            </div>
-          </article>
-
-          <!-- EXPERIENCE 2: BALLO IVOIRE FOOD -->
-          <article
-            id="exp-ballo"
-            class="p-space-lg md:p-space-xl rounded-xl bg-surface-container-lowest shadow-sm hover:shadow-md transition-all space-y-space-lg border border-outline-variant/30"
-          >
-            <div class="flex flex-wrap items-start justify-between gap-space-md">
-              <div class="flex items-start gap-space-md">
-                <div class="w-16 h-16 rounded-xl overflow-hidden bg-surface-container shadow-sm shrink-0 flex items-center justify-center">
-                  <span class="material-symbols-outlined text-[36px] text-primary">factory</span>
-                </div>
-                <div class="flex flex-col">
-                  <h2 class="font-headline-md text-headline-md text-primary">Superviseur Production et Qualité</h2>
-                  <span class="font-headline-sm text-label-lg text-on-surface-variant font-medium">
-                    Ballo Ivoire Food · Contrat en alternance
-                  </span>
-                  <div class="flex items-center gap-2 mt-1 font-body-sm text-body-sm text-outline">
-                    <span class="material-symbols-outlined text-[16px] text-secondary">calendar_today</span>
-                    <span>Oct. 2025 – Juil. 2026</span>
-                    <span class="text-outline-variant">•</span>
-                    <span>10 mois</span>
-                  </div>
-                  <div class="flex items-center gap-2 font-body-sm text-body-sm text-outline">
-                    <span class="material-symbols-outlined text-[16px] text-secondary">location_on</span>
-                    <span>Riviera Palmeraie, Abidjan · Sur site</span>
-                  </div>
-                </div>
-              </div>
-              <div class="px-3 py-1.5 rounded-lg bg-surface-container-high text-primary font-code-metric text-label-sm font-semibold flex items-center gap-1.5 self-start">
-                <span class="material-symbols-outlined text-[16px] text-secondary">inventory_2</span>
-                <span>LIGNES: PÂTE &amp; CONCENTRÉ</span>
-              </div>
-            </div>
-
-            <div class="space-y-space-xs">
-              <span class="font-label-sm text-label-sm uppercase tracking-wider text-outline font-semibold">
-                Produits sous supervision directe (Concentré de Tomate &amp; Pâte d'Arachide Ballo)
-              </span>
-              <div class="grid grid-cols-1 md:grid-cols-2 gap-space-md pt-2">
-                <div class="relative rounded-xl overflow-hidden bg-surface-container shadow-sm group">
-                  <img
-                    alt="Ballo Ivoire Food Production - Pâte d'arachide et concentré de tomates"
-                    class="w-full h-56 object-cover group-hover:scale-105 transition-transform duration-500"
-                    src="https://lh3.googleusercontent.com/aida-public/AB6AXuBGijsaI8e99QPaDAoE3DYqWg6ziq62qkneUANDxrD81QWEfc7R4UTCmsAkcZ5MMOhedCMEU6P_1QFJNiBLFiunc89V8S-wvvbF-s4g-N-h8o_RHCknmrttDRJuw-DYa9kdswm4DWHwfToM7-fva6E_xFvlV7jccud2poIGcnIXJOmd3jaJUabneL4zPo4lPCf9HA0sKRHfrSDGmtEeDnitbJRQwJdvJ8SOXP0ck5xvXsrFxAZv8q6G"
-                  />
-                  <div class="absolute inset-0 bg-gradient-to-t from-primary/80 via-transparent to-transparent flex items-end p-space-md">
-                    <div class="text-on-primary">
-                      <span class="font-label-md text-label-md font-semibold text-secondary-fixed">
-                        Contrôle Qualité Ligne Ballo
-                      </span>
-                      <p class="font-body-sm text-body-sm opacity-90">
-                        Concentré de tomate double &amp; Pâte d'arachide pure
-                      </p>
-                    </div>
-                  </div>
-                </div>
-                <div class="relative rounded-xl overflow-hidden bg-surface-container shadow-sm group">
-                  <img
-                    alt="Traçabilité et pasteurisation industrielle"
-                    class="w-full h-56 object-cover group-hover:scale-105 transition-transform duration-500"
-                    src="https://lh3.googleusercontent.com/aida-public/AB6AXuDpntsy4TYhbHhyH6Iw7ngEQxqf_v64TYldxuHjA2LQb3G07tFS3vJJEwZkN3r5o9D8sDI3JK-dCy9Q4N1o6vS29j17EcknrZBvBW4wzQQAdeX-_TpXjAqR4cGqLlMqFTMrBVi3JjTcMjetgdZJdOB4AdGn51PmK3fmQHubUdXKZ2eb3Xrzl6PF0qTP30P7us6YQCCNthnzZlDBQYMjnRcN1y_TdtP5fzEBQqpKRDw"
-                  />
-                  <div class="absolute inset-0 bg-gradient-to-t from-primary/80 via-transparent to-transparent flex items-end p-space-md">
-                    <div class="text-on-primary">
-                      <span class="font-label-md text-label-md font-semibold text-secondary-fixed">
-                        Traçabilité &amp; Pasteurisation
-                      </span>
-                      <p class="font-body-sm text-body-sm opacity-90">
-                        Validation thermique et étanchéité des sertissages
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div class="space-y-space-sm">
-              <span class="font-label-lg text-label-lg uppercase tracking-wider text-primary font-semibold flex items-center gap-2">
-                <span class="material-symbols-outlined text-[18px] text-secondary">task_alt</span>
-                Responsabilités Opérationnelles &amp; Sanitation
-              </span>
-              <ul class="space-y-2 font-body-md text-body-md text-on-surface-variant">
-                <li class="flex items-start gap-2.5">
-                  <span class="material-symbols-outlined text-[18px] text-secondary mt-1 shrink-0">check_circle</span>
-                  <span>
-                    <strong>Traçabilité descendante et montante :</strong> Mise en œuvre d'une gestion documentaire sans
-                    faille pour le suivi des lots de matières premières végétales, intrants et produits finis.
-                  </span>
-                </li>
-                <li class="flex items-start gap-2.5">
-                  <span class="material-symbols-outlined text-[18px] text-secondary mt-1 shrink-0">check_circle</span>
-                  <span>
-                    <strong>Hygiène et sanitation stricte (Plan Nettoyage &amp; Désinfection) :</strong> Supervision
-                    directe de la désinfection des cuves de broyage, des pasteurisateurs tubulaires et des
-                    conditionneuses.
-                  </span>
-                </li>
-                <li class="flex items-start gap-2.5">
-                  <span class="material-symbols-outlined text-[18px] text-secondary mt-1 shrink-0">check_circle</span>
-                  <span>
-                    <strong>Management terrain d'équipes de production :</strong> Encadrement des opérateurs sur les
-                    bonnes pratiques d'hygiène (BPH) et respect des fiches de sécurité au travail.
-                  </span>
-                </li>
-                <li class="flex items-start gap-2.5">
-                  <span class="material-symbols-outlined text-[18px] text-secondary mt-1 shrink-0">check_circle</span>
-                  <span>
-                    <strong>Validation organoleptique et physico-chimique :</strong> Tests réguliers de viscosité
-                    Bostwick, extrait sec, pH et recherche d'aflatoxines sur la pâte d'arachide.
-                  </span>
-                </li>
-              </ul>
-            </div>
-
-            <div class="flex items-center gap-2 flex-wrap pt-2">
-              <span class="font-label-sm text-label-sm text-outline font-semibold uppercase tracking-wider">
-                Piliers techniques :
-              </span>
-              <span
-                v-for="tag in [
-                  'Traçabilité & gestion documentaire',
-                  'Hygiène et sanitation',
-                  'Supervision de ligne',
-                  'Contrôle emballage & sertissage'
-                ]"
-                :key="tag"
-                class="px-2.5 py-1 rounded bg-surface-container text-primary font-code-metric text-label-sm font-medium"
-              >
-                {{ tag }}
-              </span>
-            </div>
-          </article>
-
-          <!-- EXPERIENCE 3: NETI -->
-          <article
-            id="exp-neti"
-            class="p-space-lg md:p-space-xl rounded-xl bg-surface-container-lowest shadow-sm hover:shadow-md transition-all space-y-space-lg border border-outline-variant/30"
-          >
-            <div class="flex flex-wrap items-start justify-between gap-space-md">
-              <div class="flex items-start gap-space-md">
-                <div class="w-16 h-16 rounded-xl overflow-hidden bg-surface-container shadow-sm shrink-0 flex items-center justify-center p-2">
-                  <img
-                    alt="Logo Neti et Semoule de Banane Plantain"
-                    class="w-full h-full object-contain"
-                    src="https://lh3.googleusercontent.com/aida-public/AB6AXuCC94bnrya-oxF2SG9NQRTaURMC6TfqZO3_TAefR31pAxrMY9FFlKdTa-GdPYptmonkgB7-_fvsszmvjOD3LoBhO7426bQTQqOaX5NSq7aPUzlYZ6CaU7pwBPulS0OIsmesun1OUuVwnP51PAcMrMNy93E_Zn5sPH5mPJEHNzRudxACKucCmrH4YCaVzdtG7-NNtQOxJNc6J6pskrzghDuvRsPnZRiYeDTMaoguBiYgPzPr6CbDylsr"
-                  />
-                </div>
-                <div class="flex flex-col">
-                  <h2 class="font-headline-md text-headline-md text-primary">
-                    Stagiaire R&amp;D · Unité de Transformation
-                  </h2>
-                  <span class="font-headline-sm text-label-lg text-on-surface-variant font-medium">
-                    NETI · Stage Professionnel
-                  </span>
-                  <div class="flex items-center gap-2 mt-1 font-body-sm text-body-sm text-outline">
-                    <span class="material-symbols-outlined text-[16px] text-secondary">calendar_today</span>
-                    <span>Août 2024 – Avr. 2025</span>
-                    <span class="text-outline-variant">•</span>
-                    <span>9 mois</span>
-                  </div>
-                  <div class="flex items-center gap-2 font-body-sm text-body-sm text-outline">
-                    <span class="material-symbols-outlined text-[16px] text-secondary">location_on</span>
-                    <span>Abidjan, Côte d'Ivoire · Sur site</span>
-                  </div>
-                </div>
-              </div>
-              <div class="px-3 py-1.5 rounded-lg bg-surface-container-high text-primary font-code-metric text-label-sm font-semibold flex items-center gap-1.5 self-start">
-                <span class="material-symbols-outlined text-[16px] text-secondary">grain</span>
-                <span>TRANSFORMATION LOCALE</span>
-              </div>
-            </div>
-
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-space-md">
-              <div class="p-space-md rounded-xl bg-surface-container-low flex flex-col justify-between space-y-space-sm">
-                <div class="space-y-1">
-                  <span class="font-label-sm text-label-sm uppercase tracking-wider text-secondary font-semibold">
-                    Produit Phare Conçu
-                  </span>
-                  <h3 class="font-headline-sm text-headline-sm text-primary">
-                    Semoule de Banane Plantain Mûre NETI
-                  </h3>
-                  <p class="font-body-sm text-body-sm text-on-surface-variant">
-                    Optimisation du procédé de séchage thermo-contrôlé et de broyage pour obtenir une granulation stable
-                    prête à l'emploi tout en préservant le profil aromatique naturel.
-                  </p>
-                </div>
-                <div class="flex items-center gap-2 pt-2">
-                  <span class="px-2 py-1 rounded bg-secondary-fixed/50 text-secondary font-code-metric text-label-sm">
-                    Humidité ≤ 10%
-                  </span>
-                  <span class="px-2 py-1 rounded bg-surface-container text-primary font-code-metric text-label-sm">
-                    Farine instantanée
-                  </span>
-                </div>
-              </div>
-              <div class="relative rounded-xl overflow-hidden bg-surface-container shadow-sm">
-                <img
-                  alt="Banc d'Essai R&D Banane Plantain"
-                  class="w-full h-48 object-cover"
-                  src="https://lh3.googleusercontent.com/aida-public/AB6AXuCITzaDD8U3fiD3l0RXJ_5PWeWuP6fe8RlOjgoiq7QST0nj-fbN3yX5V4ML0DLyP9bdcCK_Mk1Df1mDHQQAI7P06MNrW-MZasL5k4pT2jNW9wOuRfFZDsSgcJWAg0IRXiIDdUdy28jeW5KWe1D8ERRwInCktT6nZqpWFfuvNIn0faI2MO3EObv5oEkOiuPo5qoNLPRd93hboBhHE7Ihgu7Ffc1z9P8AqXY2_ANwCms"
-                />
-                <div class="absolute inset-0 bg-gradient-to-t from-primary/70 via-transparent to-transparent flex items-end p-space-sm">
-                  <span class="text-on-primary font-label-sm text-label-sm font-medium">
-                    Banc d'Essai R&amp;D Banane Plantain
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            <div class="space-y-space-sm">
-              <span class="font-label-lg text-label-lg uppercase tracking-wider text-primary font-semibold flex items-center gap-2">
-                <span class="material-symbols-outlined text-[18px] text-secondary">experiment</span>
-                Activités Scientifiques Réalisées
-              </span>
-              <ul class="space-y-2 font-body-md text-body-md text-on-surface-variant">
-                <li class="flex items-start gap-2.5">
-                  <span class="material-symbols-outlined text-[18px] text-secondary mt-1 shrink-0">check_circle</span>
-                  <span>
-                    <strong>Production de la farine instantanée de banane :</strong> Ajustement des cinétiques de
-                    déshydratation pour prévenir le brunissement enzymatique sans additifs chimiques.
-                  </span>
-                </li>
-                <li class="flex items-start gap-2.5">
-                  <span class="material-symbols-outlined text-[18px] text-secondary mt-1 shrink-0">check_circle</span>
-                  <span>
-                    <strong>Échantillonnage et conservation :</strong> Conduite des études de vieillissement accéléré et
-                    évaluation de l'isotherme de sorption pour choisir le conditionnement barrière adéquat.
-                  </span>
-                </li>
-                <li class="flex items-start gap-2.5">
-                  <span class="material-symbols-outlined text-[18px] text-secondary mt-1 shrink-0">check_circle</span>
-                  <span>
-                    <strong>Analyse granulométrique et microbiologique :</strong> Tamisage calibré et recherche de
-                    contamination fongique pour assurer la conformité aux critères CODEX.
-                  </span>
-                </li>
-              </ul>
-            </div>
-
-            <div class="flex items-center gap-2 flex-wrap pt-2">
-              <span class="font-label-sm text-label-sm text-outline font-semibold uppercase tracking-wider">
-                Compétences acquises :
-              </span>
-              <span
-                v-for="tag in [
-                  'Compétences en laboratoire',
-                  'Production farine instantanée',
-                  'Semoule de banane plantain',
-                  'Tests de shelf-life'
-                ]"
+                v-for="tag in getCombinedSkills(exp)"
                 :key="tag"
                 class="px-2.5 py-1 rounded bg-surface-container text-primary font-code-metric text-label-sm font-medium"
               >
@@ -563,31 +402,37 @@ function scrollToSection(id) {
               </span>
             </div>
 
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-space-md">
+            <div v-if="educations.length" class="grid grid-cols-1 md:grid-cols-2 gap-space-md">
               <div
-                v-for="item in academicBackground"
-                :key="item.title"
+                v-for="item in educations"
+                :key="item.id"
                 class="p-space-lg rounded-xl bg-surface-container-low space-y-space-sm relative overflow-hidden"
               >
                 <div class="flex items-center justify-between">
                   <span
                     class="font-code-metric text-label-sm font-bold px-2 py-0.5 rounded tabular-nums"
                     :class="
-                      item.period.includes('2023')
+                      item.is_highlighted
                         ? 'text-secondary bg-secondary-fixed/50'
                         : 'text-primary bg-surface-container-highest'
                     "
                   >
-                    {{ item.period }}
+                    {{ item.period_label }}
                   </span>
-                  <span class="material-symbols-outlined text-secondary text-[20px]">{{ item.icon }}</span>
+                  <span class="material-symbols-outlined text-secondary text-[20px]">{{ item.icon || 'school' }}</span>
                 </div>
-                <h3 class="font-headline-sm text-headline-sm text-primary">{{ item.title }}</h3>
-                <p class="font-body-sm text-body-sm text-secondary font-medium">{{ item.subtitle }}</p>
-                <p class="font-body-sm text-body-sm text-on-surface-variant">{{ item.school }}</p>
-                <div class="pt-2 text-outline font-body-sm text-body-sm">{{ item.details }}</div>
+                <h3 class="font-headline-sm text-headline-sm text-primary">{{ item.degree_title }}</h3>
+                <p v-if="item.subtitle" class="font-body-sm text-body-sm text-secondary font-medium">{{ item.subtitle }}</p>
+                <p class="font-body-sm text-body-sm text-on-surface-variant">
+                  {{ item.institution }}<template v-if="item.location"> • {{ item.location }}</template>
+                </p>
+                <div v-if="item.details" class="pt-2 text-outline font-body-sm text-body-sm">{{ item.details }}</div>
               </div>
             </div>
+
+            <p v-else class="font-body-sm text-body-sm text-on-surface-variant text-center py-space-md">
+              Aucune formation académique publiée pour le moment.
+            </p>
           </section>
 
           <!-- Contact CTA Banner -->

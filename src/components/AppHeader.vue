@@ -1,11 +1,12 @@
 <script setup>
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
-import { profileInfo } from '../data/portfolioData'
+import { usePortfolioData } from '../composables/usePortfolioData'
 
 defineEmits(['open-cv'])
 
 const route = useRoute()
+const { profile, loading } = usePortfolioData()
 
 const navItems = [
   { label: 'À propos', to: { name: 'a-propos' }, activeCheck: (r) => r.name === 'a-propos' },
@@ -52,22 +53,29 @@ const mobilePageTitle = computed(() => route.meta?.mobileTitle || 'Accueil')
         <div
           class="w-9 h-9 md:w-10 md:h-10 rounded-xl bg-primary flex items-center justify-center text-on-primary font-headline-sm text-headline-sm shadow-sm group-hover:bg-primary-container transition-colors"
         >
-          {{ profileInfo.initials }}
+          <span v-if="profile?.initials">{{ profile.initials }}</span>
+          <span v-else class="w-4 h-4 rounded bg-on-primary/30 animate-pulse"></span>
         </div>
         <div class="flex flex-col min-w-0">
           <div class="flex items-center gap-1.5">
             <span class="hidden sm:inline font-headline-sm text-headline-sm text-primary tracking-tight truncate">
-              {{ profileInfo.shortName }}
+              <template v-if="profile?.short_name">{{ profile.short_name }}</template>
+              <template v-else-if="loading">Chargement...</template>
+              <template v-else>Portfolio</template>
             </span>
             <span class="sm:hidden font-headline-sm text-[17px] text-primary tracking-tight truncate">
               {{ mobilePageTitle }}
             </span>
-            <span class="material-symbols-outlined text-[16px] text-secondary" title="Profil Vérifié">
+            <span
+              v-if="profile"
+              class="material-symbols-outlined text-[16px] text-secondary"
+              title="Profil Vérifié"
+            >
               verified
             </span>
           </div>
           <span class="font-label-sm text-label-sm uppercase tracking-wider text-secondary font-semibold truncate">
-            {{ profileInfo.subtitle }}
+            {{ profile?.subtitle || (loading ? 'Synchronisation...' : 'Profil en attente') }}
           </span>
         </div>
       </RouterLink>
@@ -94,10 +102,14 @@ const mobilePageTitle = computed(() => route.meta?.mobileTitle || 'Accueil')
 
       <!-- Right Action Cluster -->
       <div class="flex items-center gap-space-sm shrink-0">
-        <div class="hidden sm:flex items-center gap-1.5 pr-2 border-r border-outline-variant/50">
+        <div
+          v-if="profile?.linkedin_url || profile?.email || profile?.whatsapp_url"
+          class="hidden sm:flex items-center gap-1.5 pr-2 border-r border-outline-variant/50"
+        >
           <a
+            v-if="profile?.linkedin_url"
             class="w-8 h-8 rounded-lg flex items-center justify-center text-on-surface-variant hover:text-secondary hover:bg-surface-container-high transition-colors"
-            :href="profileInfo.linkedinUrl"
+            :href="profile.linkedin_url"
             rel="noopener noreferrer"
             target="_blank"
             title="LinkedIn"
@@ -105,15 +117,17 @@ const mobilePageTitle = computed(() => route.meta?.mobileTitle || 'Accueil')
             <span class="material-symbols-outlined text-[18px]">share</span>
           </a>
           <a
+            v-if="profile?.email"
             class="w-8 h-8 rounded-lg flex items-center justify-center text-on-surface-variant hover:text-secondary hover:bg-surface-container-high transition-colors"
-            :href="`mailto:${profileInfo.email}`"
+            :href="`mailto:${profile.email}`"
             title="Email"
           >
             <span class="material-symbols-outlined text-[18px]">mail</span>
           </a>
           <a
+            v-if="profile?.whatsapp_url"
             class="w-8 h-8 rounded-lg flex items-center justify-center text-on-surface-variant hover:text-secondary hover:bg-surface-container-high transition-colors"
-            :href="profileInfo.whatsappUrl"
+            :href="profile.whatsapp_url"
             rel="noopener noreferrer"
             target="_blank"
             title="WhatsApp / Téléphone"
@@ -124,7 +138,8 @@ const mobilePageTitle = computed(() => route.meta?.mobileTitle || 'Accueil')
 
         <button
           type="button"
-          class="inline-flex items-center gap-2 px-3 md:px-space-md py-2 bg-primary hover:bg-primary-container text-on-primary rounded-xl font-label-lg text-label-lg transition-all shadow-sm active:scale-95"
+          class="inline-flex items-center gap-2 px-3 md:px-space-md py-2 bg-primary hover:bg-primary-container text-on-primary rounded-xl font-label-lg text-label-lg transition-all shadow-sm active:scale-95 disabled:opacity-50"
+          :disabled="!profile?.cv_image_url"
           @click="$emit('open-cv')"
         >
           <span class="material-symbols-outlined text-[18px]">download</span>
@@ -132,10 +147,17 @@ const mobilePageTitle = computed(() => route.meta?.mobileTitle || 'Accueil')
         </button>
 
         <img
-          :alt="profileInfo.fullName"
+          v-if="profile?.portrait_url"
+          :alt="profile.full_name"
           class="w-8 h-8 rounded-full object-cover ring-2 ring-secondary/20"
-          :src="profileInfo.portraitUrl"
+          :src="profile.portrait_url"
         />
+        <div
+          v-else
+          class="w-8 h-8 rounded-full bg-surface-container-high ring-2 ring-secondary/20 flex items-center justify-center text-primary"
+        >
+          <span class="material-symbols-outlined text-[18px]">person</span>
+        </div>
       </div>
     </div>
   </header>

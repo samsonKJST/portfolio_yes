@@ -1,5 +1,5 @@
 <script setup>
-import { profileInfo } from '../data/portfolioData'
+import { usePortfolioData } from '../composables/usePortfolioData'
 
 defineProps({
   open: {
@@ -9,6 +9,8 @@ defineProps({
 })
 
 defineEmits(['close'])
+
+const { profile } = usePortfolioData()
 </script>
 
 <template>
@@ -27,7 +29,7 @@ defineEmits(['close'])
               CV OFFICIEL
             </span>
             <h3 class="font-headline-sm text-headline-sm text-primary">
-              {{ profileInfo.fullName }}
+              {{ profile?.full_name || 'Curriculum Vitae' }}
             </h3>
           </div>
           <button
@@ -41,10 +43,14 @@ defineEmits(['close'])
 
         <div class="flex-1 overflow-y-auto custom-scrollbar rounded-xl bg-surface-container-low p-2 border border-outline-variant/40">
           <img
-            :src="profileInfo.cvImageUrl"
-            :alt="`CV ${profileInfo.fullName}`"
+            v-if="profile?.cv_image_url"
+            :src="profile.cv_image_url"
+            :alt="`CV ${profile.full_name}`"
             class="w-full h-auto rounded-lg shadow-sm object-contain mx-auto"
           />
+          <div v-else class="py-16 text-center text-on-surface-variant font-body-sm text-body-sm">
+            Aucun document CV n'est actuellement publié.
+          </div>
         </div>
 
         <div class="flex flex-wrap items-center justify-between gap-space-sm pt-2">
@@ -60,7 +66,8 @@ defineEmits(['close'])
               Fermer
             </button>
             <a
-              :href="profileInfo.cvImageUrl"
+              v-if="profile?.cv_image_url"
+              :href="profile.cv_image_url"
               download="CV-Diomande-Massa-Jean-Yves.jpg"
               class="inline-flex items-center gap-2 px-space-lg py-2 bg-primary hover:bg-primary-container text-on-primary rounded-lg font-label-lg text-label-lg transition-all shadow-sm"
             >
